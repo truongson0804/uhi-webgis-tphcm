@@ -1,0 +1,43 @@
+{% extends "admin/base.html" %}
+{# Giao diện trang quản trị theo màu của WebGIS (xanh mực + xanh ngọc, dải màu nhiệt dưới thanh tiêu đề) #}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23141414'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23c2410c'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root, html[data-theme="light"] {
+    --primary: #0D7A70; --secondary: #13253A; --accent: #FDE68A; --primary-fg: #fff;
+    --header-color: #E8EEF3; --header-branding-color: #fff; --header-bg: #13253A; --header-link-color: #fff;
+    --breadcrumbs-fg: #C9D3DE; --breadcrumbs-link-fg: #fff; --breadcrumbs-bg: #1E3550;
+    --link-fg: #0D7A70; --link-hover-color: #C2560C; --link-selected-fg: #0D7A70;
+    --button-bg: #0D7A70; --button-hover-bg: #0A5F57; --default-button-bg: #13253A; --default-button-hover-bg: #0B1622;
+    --selected-row: #FFF6E0; --body-bg: #F6F8FA;
+    --font-family-primary: "Be Vietnam Pro", system-ui, sans-serif;
+  }
+  body { background: var(--body-bg); }
+  #header { position: relative; padding: 14px 40px; }
+  #header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #FDE68A, #F59E0B, #EA580C, #B91C1C); }
+  #branding h1 { display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 1.15rem; }
+  #branding h1 a, #site-name a, #site-name a:link, #site-name a:visited { color: #fff; display: flex; align-items: center; gap: 12px; }
+  #branding .logo { display: inline-block; width: 30px; height: 30px; border-radius: 50%; background: conic-gradient(#0E7490 0 25%, #FDE68A 0 50%, #F97316 0 75%, #B91C1C 0); box-shadow: 0 0 0 3px rgba(255,255,255,.14); flex: none; }
+  #branding small { display: block; font-size: .72rem; font-weight: 400; color: #AEBBC8; letter-spacing: .02em; }
+  .module, #changelist .changelist-form-container, .inline-group { border-radius: 10px; overflow: hidden; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 14px -8px rgba(16,24,40,.18); background: #fff; }
+  .module h2, .module caption, .inline-group h2 { background: #13253A; font-weight: 600; letter-spacing: .03em; }
+  #content h1 { font-weight: 600; color: #13253A; }
+  #changelist-filter { border-radius: 10px; }
+  #changelist-filter h2 { background: #13253A; }
+  .object-tools a { border-radius: 999px; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button { border-radius: 8px; }
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name"><h1><a href="{% url 'admin:index' %}"><span class="logo"></span>
+  <span>{{ site_header|default:_('Django administration') }}<small>Đồ án chuyên ngành Tin học Môi trường · 2020–2026</small></span></a></h1></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

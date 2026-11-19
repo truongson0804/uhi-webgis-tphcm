@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Đảo nhiệt đô thị TP. Hồ Chí Minh 2020–2026</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23141414'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23c2410c'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -166,8 +167,13 @@
   .strip3 > div + div { padding-left:16px; border-left:1px solid var(--rule); }
   .strip3 .k { font-size:13px; color:var(--muted); }
   .strip3 .v { font-size:20px; line-height:26px; font-weight:500; margin-top:4px; font-variant-numeric:tabular-nums; }
-  .figure img { width:100%; height:auto; display:block; border-radius:6px; }
-  .markov-fig img { max-height:232px; object-fit:contain; object-position:left top; }
+  .scatter2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .scatter2 .chart-wrap { height:260px; }
+  #dataTableBody tr, #corrTable tbody tr { cursor:pointer; }
+  #dataTableBody tr:hover td, #corrTable tbody tr:hover td { background:var(--raised); }
+  #lstMap .leaflet-tooltip { font-family:var(--font); font-size:13px; line-height:18px; border:1px solid var(--border); border-radius:6px; box-shadow:0 4px 12px -6px rgba(0,0,0,.25); padding:6px 9px; }
+  #lstMap .leaflet-tooltip b { font-weight:600; }
+  #lstMap .leaflet-tooltip small { color:var(--muted); font-size:12px; }
 
   footer { margin-top:40px; padding-top:20px; border-top:1px solid var(--border); font-size:13px; line-height:19px; color:var(--muted); }
   footer strong { color:var(--text); font-weight:600; }
@@ -179,6 +185,7 @@
     .kpi:nth-child(even) { border-left:1px solid var(--border); }
     .kpi:nth-child(n+3) { border-top:1px solid var(--border); }
     .compare { grid-template-columns:1fr; }
+    .scatter2 { grid-template-columns:1fr; }
   }
   @media (max-width:640px) {
     .page { padding:20px 16px 48px; }
@@ -211,11 +218,11 @@
   <div class="title-row">
     <div>
       <h1>Phân tích, đánh giá và mô phỏng đảo nhiệt đô thị TP. Hồ Chí Minh, 2020–2026</h1>
-      <div class="byline">Đồ án chuyên ngành Tin học Môi trường · Đậu Trường Sơn, MSSV 1250080162, lớp 12_ĐH_THMT · GVHD ThS. Ngô Tân Khai · Trường ĐH Tài nguyên và Môi trường TP.HCM</div>
+      <div class="byline">Vùng nghiên cứu: TP.HCM cũ, Bình Dương cũ và Bà Rịa – Vũng Tàu cũ (TP.HCM sau sáp nhập 01/07/2025) · Ảnh Landsat 8/9 mùa khô (tháng 1–3) mỗi năm · Năm 2027–2030 là số dự báo</div>
     </div>
     <div class="actions">
       <div class="seg" id="yearTabs" role="group" aria-label="Chọn năm"></div>
-      <a class="btn" href="{% url 'map' %}">Mở bản đồ tương tác</a>
+      <a class="btn" data-maplink href="{% url 'map' %}">Mở bản đồ tương tác</a>
     </div>
   </div>
   <p class="finding" id="finding">—</p>
@@ -275,11 +282,11 @@
     </section>
 
     <section class="card s8 fill" id="map">
-      <div class="card-h"><h2 id="mapTitle">Phân bố không gian</h2><a class="map-link" href="{% url 'map' %}">Xem từng ô 1 km →</a></div>
+      <div class="card-h"><h2 id="mapTitle">Phân bố không gian</h2><a class="map-link" data-maplink href="{% url 'map' %}">Xem từng ô 1 km →</a></div>
       <div id="heatmapImagePanel" class="map-panel">
         <div class="lst-map-tools">
           <span class="lst-tools-left">
-            <span class="lst-seg" id="lstLayer"><button type="button" data-l="lst" class="active">LST</button><button type="button" data-l="utfvi">UTFVI</button><button type="button" data-l="ndvi">NDVI</button><button type="button" data-l="ndbi">NDBI</button><button type="button" data-l="ndwi">NDWI</button></span>
+            <span class="lst-seg" id="lstLayer"><button type="button" data-l="lst" class="active">LST</button><button type="button" data-l="utfvi">UTFVI</button><button type="button" data-l="ndvi">NDVI</button><button type="button" data-l="ndbi">NDBI</button><button type="button" data-l="ndwi">NDWI</button><button type="button" data-l="tvdi">TVDI</button></span>
             <span id="lstMapTitle"></span>
           </span>
           <span class="lst-tools-right">
@@ -308,10 +315,13 @@
     <section class="card s7" id="correlation">
       <div class="card-h"><h2>Tương quan nhiệt độ bề mặt với cây xanh và bê tông hoá</h2></div>
       <p class="desc" id="corrDesc">Hệ số tương quan Pearson r tính trên khoảng 2.000 điểm đo mẫu mỗi năm.</p>
-      <figure class="figure"><img src="{% static 'dashboard/correlation_lst.png' %}" alt="Biểu đồ phân tán LST theo NDVI và NDBI năm 2026"></figure>
+      <div class="scatter2">
+        <div><p class="sub-label">Nhiệt độ bề mặt theo cây xanh (NDVI)</p><div class="chart-wrap"><canvas id="scNdvi" role="img" aria-label="Biểu đồ phân tán LST theo NDVI"></canvas></div></div>
+        <div><p class="sub-label">Nhiệt độ bề mặt theo bê tông hoá (NDBI)</p><div class="chart-wrap"><canvas id="scNdbi" role="img" aria-label="Biểu đồ phân tán LST theo NDBI"></canvas></div></div>
+      </div>
       <div class="strip3">
-        <div><div class="k">r với bê tông hoá, 2026</div><div class="v" id="corrNdbi">—</div></div>
-        <div><div class="k">r với cây xanh, 2026</div><div class="v" id="corrNdvi">—</div></div>
+        <div><div class="k" id="corrNdbiK">r với bê tông hoá</div><div class="v" id="corrNdbi">—</div></div>
+        <div><div class="k" id="corrNdviK">r với cây xanh</div><div class="v" id="corrNdvi">—</div></div>
         <div><div class="k">Số điểm đo mẫu</div><div class="v" id="corrN">—</div></div>
       </div>
     </section>
@@ -329,7 +339,18 @@
     <section class="card s5" id="markov">
       <div class="card-h"><h2>Mô phỏng đô thị hoá bằng chuỗi Markov</h2></div>
       <div id="urbanStats"></div>
-      <figure class="figure markov-fig" style="margin-top:12px"><img src="{% static 'dashboard/markov_urbanization.png' %}" alt="Biểu đồ mô phỏng tỉ lệ đô thị hoá đến năm 2030"></figure>
+      <div class="chart-wrap" style="height:220px;margin-top:12px"><canvas id="urbanChart" role="img" aria-label="Biểu đồ tỉ lệ đô thị hoá 2020–2030"></canvas></div>
+    </section>
+
+    <section class="card s7" id="tvdi">
+      <div class="card-h"><h2 id="tvdiTitle">Phân cấp khô hạn TVDI</h2></div>
+      <p class="desc">TVDI (0–1) ghép nhiệt độ bề mặt với độ phủ cây xanh: càng gần 1 bề mặt càng khô, thiếu ẩm so với lượng cây xanh. Mặt nước không tính.</p>
+      <div id="tvdiList"></div>
+    </section>
+    <section class="card s5" id="tvdiYears">
+      <div class="card-h"><h2>TVDI theo năm</h2><span class="meta">Notebook mục 9e</span></div>
+      <table class="data" id="tvdiTable"><thead><tr><th>Năm</th><th>TVDI TB</th><th>Khô + rất khô</th><th>R² cạnh khô</th></tr></thead><tbody></tbody></table>
+      <p class="hint" id="tvdiEdge"></p>
     </section>
 
     <section class="card s7 fill" id="forecast">
@@ -341,16 +362,18 @@
     <section class="card s12" id="data">
       <div class="card-h"><h2>Bảng số liệu theo năm</h2><span class="meta">Trung bình toàn vùng</span></div>
       <table class="data">
-        <thead><tr><th>Năm</th><th>LST (°C)</th><th>NDVI</th><th>NDBI</th><th>NDWI</th><th>r (LST ~ NDBI)</th><th>r (LST ~ NDVI)</th></tr></thead>
+        <thead><tr><th>Năm</th><th>LST (°C)</th><th>NDVI</th><th>NDBI</th><th>NDWI</th><th>TVDI</th><th>r (LST ~ NDBI)</th><th>r (LST ~ NDVI)</th></tr></thead>
         <tbody id="dataTableBody"></tbody>
       </table>
     </section>
   </div>
 
   <footer>
-    <strong>Phân tích, đánh giá và mô phỏng đảo nhiệt đô thị của TP. Hồ Chí Minh từ năm 2020 đến 2026</strong><br>
-    Đậu Trường Sơn (1250080162) · GVHD: ThS. Ngô Tân Khai · Khoa Công nghệ Thông tin, Trường ĐH Tài nguyên và Môi trường TP.HCM.<br>
-    Dữ liệu: ảnh vệ tinh Landsat 8/9 Collection 2 Level 2 (USGS), xử lý trên Google Earth Engine; ranh giới FAO GAUL 2015. Số liệu lưu trong PostgreSQL/PostGIS.
+    <strong>Nguồn dữ liệu</strong><br>
+    Ảnh vệ tinh Landsat 8/9 Collection 2 Level 2 (USGS), ảnh ghép trung vị tháng 1–3, đã loại mây và bóng mây; xử lý trên Google Earth Engine.
+    Ranh giới hành chính FAO GAUL 2015. Lớp phủ đô thị ESA WorldCover 2020–2021.<br>
+    <strong>Lưu ý khi đọc số liệu</strong><br>
+    LST là nhiệt độ bề mặt đất đo từ vệ tinh lúc khoảng 10 giờ sáng, cao hơn nhiệt độ không khí. Số liệu dự báo chỉ thể hiện xu hướng, không phải giá trị chắc chắn.
   </footer>
 </main>
 
@@ -389,6 +412,8 @@ const IMG_LAYERS = {
           palette: ['2166ac', '67a9cf', 'd1e5f0', 'f7f7f7', 'fddbc7', 'ef8a62', 'b2182b'] },
   ndwi: { name: 'Chỉ số nước (NDWI)', ticks: ['≤ −0,7', '−0,45', '−0,2', '0,05', '≥ 0,3'], ends: ['Khô', 'Ẩm / mặt nước'],
           palette: ['a6611a', 'dfc27d', 'f5f5f5', 'c7eae5', '80cdc1', '35978f', '01665e'] },
+  tvdi: { name: 'Chỉ số khô hạn (TVDI)', ticks: ['0', '0,25', '0,5', '0,75', '1'], ends: ['Ẩm', 'Khô hạn'],
+          palette: ['1a9850', '91cf60', 'fee08b', 'fc8d59', 'd73027'] },   // = TVDI_PALETTE notebook mục 9e
   utfvi: { name: 'Cường độ đảo nhiệt (UTFVI)', categorical: true,
            classes: ['Không UHI', 'Yếu', 'Trung bình', 'Mạnh', 'Rất mạnh', 'Nghiêm trọng'],
            palette: ['0e9488', 'eab308', 'ea9c08', 'c77b12', 'c2410c', '9f1c2e'] },
@@ -417,10 +442,23 @@ function setLstBasemap(key) {
   const dark = key !== 'light';
   if (lstBoundLayers) {
     lstBoundLayers.aoi.setStyle({ color: dark ? '#F5A623' : '#1F2937' });
-    lstBoundLayers.dist.setStyle({ color: dark ? '#EAF2FF' : '#374151', opacity: dark ? 0.35 : 0.45 });
+    lstBoundLayers.dist.options.style = { color: dark ? '#EAF2FF' : '#374151', weight: 0.6, opacity: dark ? 0.35 : 0.45, fill: true, fillOpacity: 0 };
+    lstBoundLayers.dist.setStyle(lstBoundLayers.dist.options.style);
+    lstBoundLayers.mask.setStyle({ fillColor: dark ? '#0b1220' : '#f2f4f7', fillOpacity: key === 'sat' ? 0.45 : 0.6 });
   }
 }
 let lstBoundLayers = null;
+
+// Nội dung khi rê chuột lên một quận/huyện: giá trị trung bình năm đang xem của chỉ số đang chọn (notebook mục 9d)
+const PV = { 'Ho Chi Minh City': 'TP.HCM cũ', 'Binh Duong': 'Bình Dương cũ', 'Ba Ria-Vung Tau': 'Bà Rịa - Vũng Tàu cũ' };
+let distStatsByYear = {};
+function districtTip(p) {
+  const key = imgLayer === 'utfvi' ? 'lst' : imgLayer;
+  const s = (distStatsByYear[selectedYear] || []).find(d => d.id === p.id);
+  const name = { lst: 'Nhiệt độ bề mặt TB', ndvi: 'NDVI TB', ndbi: 'NDBI TB', ndwi: 'NDWI TB', tvdi: 'TVDI TB' }[key];
+  const v = s && s[key] !== null && s[key] !== undefined ? (key === 'lst' ? `${fmt(s.lst, 2)}°C` : fmt(s[key], 3)) : '—';
+  return `<b>${p.name_vi}</b> <small>· ${PV[p.province] || p.province}</small><br>${name} ${selectedYear}: <b class="num">${v}</b>`;
+}
 
 // Ranh giới vẽ bằng Leaflet: AOI GAUL (đúng ranh giới notebook cắt ảnh) + quận/huyện GAUL 2015.
 // Chỉ lấy vòng ngoài của AOI để bỏ các khe hở nhỏ sinh ra khi hợp các quận/huyện đã đơn giản hoá.
@@ -435,19 +473,17 @@ async function ensureLstMap() {
   lstMap = L.map('lstMap', { scrollWheelZoom: false, zoomSnap: 0.25 }).fitBounds(b, { padding: [10, 10] });
   L.control.scale({ imperial: false }).addTo(lstMap);
   // Nền Esri Canvas (miễn phí, không cần API key). Không dùng tile OSM (bị chặn khi thiếu Referer -> 403)
-  // và CARTO (nay đòi API key -> in chữ "API KEY REQUIRED"). Nhãn địa danh ở pane riêng TRÊN lớp LST.
+  // và CARTO (nay đòi API key -> in chữ "API KEY REQUIRED"). Bỏ lớp nhãn Esri (tên không dấu, đè lên ảnh):
+  // tên quận/huyện tiếng Việt hiện khi rê chuột.
+  lstMap.createPane('mask'); lstMap.getPane('mask').style.zIndex = 350; lstMap.getPane('mask').style.pointerEvents = 'none';
   lstMap.createPane('bounds'); lstMap.getPane('bounds').style.zIndex = 450;
-  lstMap.createPane('labels'); lstMap.getPane('labels').style.zIndex = 460; lstMap.getPane('labels').style.pointerEvents = 'none';
-  const esri = (svc, pane, attr) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, {
-    maxZoom: 16, pane: pane || 'tilePane',
-    // lớp nhãn không ghi nguồn riêng để dòng ghi nguồn không bị lặp
-    attribution: pane === 'labels' ? '' : `${attr || 'Nền &copy; Esri, HERE, Garmin, OpenStreetMap contributors'} · LST: Landsat 8/9, Google Earth Engine`,
+  const esri = (svc, attr) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 16, attribution: `${attr || 'Nền &copy; Esri, HERE, Garmin, OpenStreetMap contributors'} · LST: Landsat 8/9, Google Earth Engine`,
   });
   LST_BASEMAPS = {
-    light: [esri('Canvas/World_Light_Gray_Base'), esri('Canvas/World_Light_Gray_Reference', 'labels')],
-    dark: [esri('Canvas/World_Dark_Gray_Base'), esri('Canvas/World_Dark_Gray_Reference', 'labels')],
-    sat: [esri('World_Imagery', null, 'Ảnh vệ tinh &copy; Esri, Maxar, Earthstar Geographics'),
-          esri('Reference/World_Boundaries_and_Places', 'labels')],
+    light: [esri('Canvas/World_Light_Gray_Base')],
+    dark: [esri('Canvas/World_Dark_Gray_Base')],
+    sat: [esri('World_Imagery', 'Ảnh vệ tinh &copy; Esri, Maxar, Earthstar Geographics')],
   };
   setLstBasemap('light');
   document.querySelectorAll('#lstBasemap button').forEach(btn => btn.addEventListener('click', () => setLstBasemap(btn.dataset.b)));
@@ -455,14 +491,26 @@ async function ensureLstMap() {
     imgLayer = btn.dataset.l;
     document.querySelectorAll('#lstLayer button').forEach(b => b.classList.toggle('active', b === btn));
     if (lstOverlay) renderLstImage(document.getElementById('heatmapImageWrap'), lstOverlay._url, selectedYear);
+    updateMapLink();
   }));
   try {
     const [aoi, dist] = await Promise.all([
       fetch(API.aoi).then(r => r.json()),
       fetch(API.districts).then(r => r.json()).catch(() => ({ features: [] })),
     ]);
+    // Làm mờ phần ngoài vùng nghiên cứu (đa giác thế giới khoét lỗ theo AOI)
+    const holes = outerRings(aoi.geometry).coordinates.map(p => p[0].map(([x, y]) => [y, x]));
+    const mask = L.polygon([[[85, -180], [85, 180], [-85, 180], [-85, -180]], ...holes],
+      { pane: 'mask', interactive: false, stroke: false, fillColor: '#f2f4f7', fillOpacity: 0.6 }).addTo(lstMap);
+    const distStyle = { color: '#374151', weight: 0.6, opacity: 0.45, fill: true, fillOpacity: 0 };
     lstBoundLayers = {
-      dist: L.geoJSON(dist, { pane: 'bounds', interactive: false, style: { color: '#374151', weight: 0.6, opacity: 0.45, fill: false } }).addTo(lstMap),
+      mask,
+      dist: L.geoJSON(dist, { pane: 'bounds', style: distStyle,
+        onEachFeature: (f, layer) => {
+          layer.bindTooltip(() => districtTip(f.properties), { sticky: true, direction: 'top', offset: [0, -8] });
+          layer.on('mouseover', () => layer.setStyle({ weight: 2.2, opacity: 1 }));
+          layer.on('mouseout', () => lstBoundLayers.dist.resetStyle(layer));
+        } }).addTo(lstMap),
       aoi: L.geoJSON(outerRings(aoi.geometry), { pane: 'bounds', interactive: false, style: { color: '#1F2937', weight: 1.8, opacity: 0.9, fill: false } }).addTo(lstMap),
     };
     setLstBasemap(lstBase);
@@ -481,7 +529,7 @@ async function renderLstImage(wrap, src, year) {
   wrap.innerHTML = '';
   document.getElementById('lstMap').style.display = '';
   // Ảnh các lớp cùng thư mục, tên <lớp>_<năm>.png (notebook mục 7b)
-  src = src.replace(/\/(lst|ndvi|ndbi|ndwi|utfvi)_(\d{4})\.png$/, `/${imgLayer}_$2.png`);
+  src = src.replace(/\/(lst|ndvi|ndbi|ndwi|utfvi|tvdi)_(\d{4})\.png$/, `/${imgLayer}_$2.png`);
   document.getElementById('lstMapTitle').textContent = `${IMG_LAYERS[imgLayer].name} · năm ${year}`;
   renderImgLegend();
   const m = await ensureLstMap();
@@ -489,6 +537,12 @@ async function renderLstImage(wrap, src, year) {
   if (lstOverlay) lstOverlay.setUrl(src);
   else lstOverlay = L.imageOverlay(src, b, { opacity: lstOpacity, interactive: false }).addTo(m);
   setTimeout(() => m.invalidateSize(), 50);
+}
+
+// Link sang trang bản đồ mở đúng năm và chỉ số đang xem ở đây
+function updateMapLink() {
+  const q = `?year=${selectedYear}&layer=${imgLayer}`;
+  document.querySelectorAll('a[data-maplink]').forEach(a => { a.href = a.href.split('?')[0] + q; });
 }
 
 function fmt(n, d = 1) {
@@ -513,19 +567,22 @@ async function boot() {
   buildYearTabs();
   buildCompareControls();
   buildUrbanStats(urbanRes);
+  buildUrbanChart(urbanRes);
   await selectYear(REAL_MAP_YEAR);
 
-  // Mục 04: biểu đồ correlation_lst.png là của năm 2026 -> lấy đúng r năm 2026 từ API
-  const c26 = rows.find(x => x.year === REAL_MAP_YEAR);
-  if (c26 && c26.r_lst_ndbi !== null) {
-    const fmtR = v => (v < 0 ? '−' : '') + fmt(Math.abs(v), 2);
-    document.getElementById('corrNdvi').textContent = fmtR(c26.r_lst_ndvi);
-    document.getElementById('corrNdbi').textContent = fmtR(c26.r_lst_ndbi);
-    document.getElementById('corrN').textContent = fmt(c26.corr_n_points, 0);
-    document.getElementById('corrDesc').textContent = `Hệ số tương quan Pearson r tính trên khoảng 2.000 điểm đo mẫu mỗi năm. Biểu đồ bên trái là năm ${REAL_MAP_YEAR}.`;
-  }
+  buildQuality(); buildCorrTable(); buildForecast(); buildTvdi();
 
-  buildQuality(); buildCorrTable(); buildForecast();
+  // Bấm một dòng trong bảng số liệu / bảng hệ số r để chọn năm đó
+  ['#dataTableBody', '#corrTable tbody'].forEach(sel => document.querySelector(sel).addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-year]');
+    if (tr) selectYear(parseInt(tr.dataset.year, 10));
+  }));
+  // Phím ← → để đổi năm (bỏ qua khi đang chọn trong ô select)
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.closest('input, select, textarea')) return;
+    const i = rows.findIndex(r => r.year === selectedYear) + (e.key === 'ArrowRight' ? 1 : -1);
+    if (i >= 0 && i < rows.length) { e.preventDefault(); selectYear(rows[i].year); }
+  });
 
   const kpiUrban = urbanRes.find(u => u.year === 2030);
   if (kpiUrban) document.getElementById('kpiUrbanValue').innerHTML = `${fmt(kpiUrban.urban_ratio_percent,1)}<span class="unit">%</span>`;
@@ -623,6 +680,9 @@ function buildTrendChart() {
     options: {
       responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
       plugins: { legend: LEG },
+      // bấm vào một năm trên biểu đồ để chọn năm đó cho cả trang
+      onClick: (e, els) => { if (els.length) selectYear(rows[els[0].index].year); },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
       scales: {
         x: { ...AX, grid: { display: false } },
         y: { ...AX, position:'left', title:{ display:true, text:'°C', color:C.tick } },
@@ -636,7 +696,7 @@ function buildTable() {
   document.getElementById('dataTableBody').innerHTML = rows.map(r => `
     <tr data-year="${r.year}">
       <td>${r.year}</td><td class="num">${fmt(r.avg_lst,2)}</td><td class="num">${fmt(r.avg_ndvi,3)}</td>
-      <td class="num">${fmt(r.avg_ndbi,3)}</td><td class="num">${fmt(r.avg_ndwi,3)}</td>
+      <td class="num">${fmt(r.avg_ndbi,3)}</td><td class="num">${fmt(r.avg_ndwi,3)}</td><td class="num">${r.avg_tvdi == null ? '—' : fmt(r.avg_tvdi,3)}</td>
       <td class="num">${fmtR(r.r_lst_ndbi)}</td><td class="num">${fmtR(r.r_lst_ndvi)}</td>
     </tr>`).join('');
 }
@@ -656,14 +716,14 @@ async function updateMapSummary(year) {
   document.getElementById('msAvgK').textContent = `LST trung bình toàn vùng ${year}`;
   document.getElementById('msAvg').textContent = `${fmt(r.avg_lst, 2)}°C`;
   let ds = [];
-  try { ds = (await fetch(API.districtStats(year)).then(x => x.json())).filter(d => d.lst !== null); } catch (e) {}
+  try { ds = distStatsByYear[year] || (distStatsByYear[year] = await fetch(API.districtStats(year)).then(x => x.json())); } catch (e) {}
+  ds = ds.filter(d => d.lst !== null);
   if (!ds.length) {
     ['msHot', 'msCool'].forEach(id => { document.getElementById(id).textContent = 'Chưa có'; });
     ['msHotS', 'msCoolS'].forEach(id => { document.getElementById(id).textContent = 'Chưa có thống kê quận/huyện'; });
     return;
   }
-  ds.sort((a, b) => b.lst - a.lst);
-  const PV = { 'Ho Chi Minh City': 'TP.HCM cũ', 'Binh Duong': 'Bình Dương cũ', 'Ba Ria-Vung Tau': 'Bà Rịa - Vũng Tàu cũ' };
+  ds = [...ds].sort((a, b) => b.lst - a.lst);
   const hot = ds[0], cool = ds[ds.length - 1];
   document.getElementById('msHot').textContent = `${hot.name_vi} · ${fmt(hot.lst, 2)}°C`;
   document.getElementById('msHotS').textContent = `${PV[hot.province] || hot.province} · cao hơn TB toàn vùng ${fmt(hot.lst - r.avg_lst, 2)}°C`;
@@ -716,11 +776,99 @@ async function buildForecast() {
     `<p class="hint">Kiểm định: huấn luyện trên 2020–2025 rồi dự báo 2026 và so với quan trắc thật. Mô hình tuyến tính sai ít hơn nên được dùng làm kết quả chính; chuỗi chỉ có 7 năm nên đây là ngoại suy xu hướng, không phải dự báo chắc chắn.</p>`;
 }
 
+// Biểu đồ phân tán LST theo NDVI / NDBI từ đúng bộ điểm đo mẫu của năm đang chọn (notebook mục 9b).
+// Hệ số r hiển thị là r notebook đã tính; đường thẳng là hồi quy bình phương tối thiểu trên chính các điểm này.
+let scCharts = {}, heatCache = {};
+async function updateScatter(year) {
+  const r = rows.find(x => x.year === year);
+  let h;
+  try { h = heatCache[year] || (heatCache[year] = await fetch(`/api/heat-points/?year=${year}`).then(x => x.json())); } catch (e) { h = { points: [] }; }
+  if (year !== selectedYear) return;   // người dùng đã chuyển năm khác trong lúc tải
+  const pts = (h.points || []).filter(p => p[2] !== null);
+  document.getElementById('corrNdbiK').textContent = `r với bê tông hoá, ${year}`;
+  document.getElementById('corrNdviK').textContent = `r với cây xanh, ${year}`;
+  document.getElementById('corrNdbi').textContent = fmtR(r.r_lst_ndbi);
+  document.getElementById('corrNdvi').textContent = fmtR(r.r_lst_ndvi);
+  document.getElementById('corrN').textContent = r.corr_n_points ? fmt(r.corr_n_points, 0) : fmt(pts.length, 0);
+  document.getElementById('corrDesc').textContent = `Mỗi chấm là một điểm đo mẫu (ô ảnh 100 m) năm ${year}. Hệ số tương quan Pearson r tính trên khoảng 2.000 điểm đo mẫu mỗi năm; đường thẳng là xu hướng tuyến tính của các điểm.`;
+  [['scNdvi', 3, 'NDVI', r.r_lst_ndvi], ['scNdbi', 4, 'NDBI', r.r_lst_ndbi]].forEach(([id, col, name, rv]) => {
+    const xy = pts.filter(p => p[col] !== null).map(p => ({ x: p[col], y: p[2] }));
+    const n = xy.length, mx = xy.reduce((a, p) => a + p.x, 0) / (n || 1), my = xy.reduce((a, p) => a + p.y, 0) / (n || 1);
+    const sxy = xy.reduce((a, p) => a + (p.x - mx) * (p.y - my), 0), sxx = xy.reduce((a, p) => a + (p.x - mx) ** 2, 0);
+    const k = sxx ? sxy / sxx : 0, xs = xy.map(p => p.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+    const data = { datasets: [
+      { type: 'scatter', label: `Điểm đo ${year}`, data: xy, backgroundColor: 'rgba(20,20,20,.22)', pointRadius: 2, pointHoverRadius: 4, borderWidth: 0 },
+      { type: 'line', label: `Xu hướng (r = ${fmtR(rv)})`, data: n ? [{ x: x0, y: my + k * (x0 - mx) }, { x: x1, y: my + k * (x1 - mx) }] : [], borderColor: C.heat, borderWidth: 2, pointRadius: 0 },
+    ] };
+    if (scCharts[id]) { scCharts[id].data = data; scCharts[id].update(); return; }
+    scCharts[id] = new Chart(document.getElementById(id), { type: 'scatter', data, options: {
+      responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+      plugins: { legend: { ...LEG, align: 'start' },
+                 tooltip: { filter: c => c.datasetIndex === 0, callbacks: { label: c => `${name} ${fmt(c.raw.x, 2)} · LST ${fmt(c.raw.y, 1)}°C` } } },
+      scales: { x: { ...AX, type: 'linear', title: { display: true, text: name, color: C.tick } },
+                y: { ...AX, title: { display: true, text: 'LST (°C)', color: C.tick } } } } });
+  });
+}
+
+// Tỉ lệ đô thị hoá: 2020–2021 quan trắc (nét liền), 2021–2030 mô phỏng Markov (nét đứt, nối từ năm quan trắc cuối)
+function buildUrbanChart(urban) {
+  const obs = urban.filter(u => !u.is_forecast), sim = urban.filter(u => u.is_forecast);
+  if (!urban.length) return;
+  const pt = u => ({ x: u.year, y: u.urban_ratio_percent });
+  const lastObs = obs[obs.length - 1];
+  new Chart(document.getElementById('urbanChart'), { type: 'line',
+    data: { datasets: [
+      { label: 'Quan trắc (ESA WorldCover)', data: obs.map(pt), borderColor: C.ink, backgroundColor: C.ink, borderWidth: 2.5, pointRadius: 3 },
+      { label: 'Mô phỏng Markov', data: [...(lastObs ? [pt(lastObs)] : []), ...sim.map(pt)], borderColor: C.ink2, backgroundColor: C.ink2, borderDash: [5, 4], borderWidth: 2, pointRadius: 2 },
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'nearest', intersect: false },
+      plugins: { legend: { ...LEG, align: 'start' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.raw.y, 2)}%` } } },
+      scales: { x: { ...AX, type: 'linear', grid: { display: false }, ticks: { ...AX.ticks, stepSize: 2, callback: v => v } },
+                y: { ...AX, title: { display: true, text: '% diện tích', color: C.tick } } } } });
+}
+
+// TVDI (notebook mục 9e): bảng theo năm + phân cấp diện tích của năm đang chọn
+let tvdiZones = [];
+async function buildTvdi() {
+  try { tvdiZones = await fetch('/api/tvdi-zones/').then(r => r.json()); } catch (e) { tvdiZones = []; }
+  const body = document.querySelector('#tvdiTable tbody');
+  if (!tvdiZones.length) { body.innerHTML = '<tr><td colspan="4" class="hint">Chưa có dữ liệu TVDI (notebook mục 9e).</td></tr>'; return; }
+  body.innerHTML = rows.map(r => {
+    const z = tvdiZones.filter(d => d.year === r.year && d.order < 5), tot = z.reduce((a, d) => a + d.area_km2, 0);
+    const dry = z.filter(d => d.order >= 3).reduce((a, d) => a + d.area_km2, 0);
+    return `<tr data-year="${r.year}"><td>${r.year}</td><td class="num">${r.avg_tvdi == null ? '—' : fmt(r.avg_tvdi, 3)}</td>
+      <td class="num">${tot ? fmt(dry / tot * 100, 1) + '%' : '—'}</td><td class="num">${r.tvdi_dry_r2 == null ? '—' : fmt(r.tvdi_dry_r2, 2)}</td></tr>`;
+  }).join('');
+  body.addEventListener('click', e => { const tr = e.target.closest('tr[data-year]'); if (tr) selectYear(+tr.dataset.year); });
+  renderTvdiYear(selectedYear);
+}
+function renderTvdiYear(year) {
+  document.getElementById('tvdiTitle').textContent = `Phân cấp khô hạn TVDI, năm ${year}`;
+  document.querySelectorAll('#tvdiTable tbody tr').forEach(tr => tr.classList.toggle('row-active', +tr.dataset.year === year));
+  const list = document.getElementById('tvdiList'), z = tvdiZones.filter(d => d.year === year);
+  if (!z.length) { list.innerHTML = `<div class="map-note">Chưa có dữ liệu TVDI cho năm ${year}.</div>`; return; }
+  const cls = z.filter(d => d.order < 5), other = z.find(d => d.order === 5);
+  const tot = cls.reduce((a, d) => a + d.area_km2, 0), mx = Math.max(...cls.map(d => d.area_km2));
+  const row = (d, pct) => `<div class="utfvi-row"${pct ? '' : ' style="opacity:.75"'}><div class="name"${pct ? '' : ' style="color:var(--muted)"'}>${d.class_name}</div>
+    <div class="track"><div class="fill" style="width:${(d.area_km2 / mx * 100).toFixed(1)}%;background:${d.color_hex}"></div></div>
+    <div class="area num">${fmt(d.area_km2, 1)} km²${pct ? ` · ${fmt(d.area_km2 / tot * 100, 1)}%` : ''}</div></div>`;
+  list.innerHTML = cls.map(d => row(d, true)).join('') + (other ? row(other, false) : '') +
+    `<p class="hint">Ngưỡng 0,2 / 0,4 / 0,6 / 0,8. Tỉ lệ % tính trên ${fmt(tot, 0)} km² đất có dữ liệu.</p>`;
+  const r = rows.find(x => x.year === year), s = v => (v < 0 ? '− ' : '+ ') + fmt(Math.abs(v), 2);
+  document.getElementById('tvdiEdge').innerHTML = r && r.tvdi_dry_a != null
+    ? `Năm ${year}: cạnh khô LST<sub>max</sub> = ${fmt(r.tvdi_dry_a, 2)} ${s(r.tvdi_dry_b)}·NDVI (R² ${fmt(r.tvdi_dry_r2, 2)}); cạnh ướt LST<sub>min</sub> = ${fmt(r.tvdi_wet_a, 2)} ${s(r.tvdi_wet_b)}·NDVI (R² ${fmt(r.tvdi_wet_r2, 2)}). TVDI là chỉ số tương đối trong từng năm.`
+    : '';
+}
+
 function buildUrbanStats(urban) {
-  const rowsHtml = urban.map(u => `
-    <div class="stat-line"><div class="k">Tỉ lệ đô thị hoá ${u.year}${u.is_forecast ? ' (dự báo)' : ''}</div><div class="v num">${fmt(u.urban_ratio_percent,1)}%</div></div>
+  // 2020–2021: quan trắc (ESA WorldCover); 2022–2030: mô phỏng chuỗi Markov (notebook mục 12)
+  const obs = urban.filter(u => !u.is_forecast), sim = urban.filter(u => u.is_forecast);
+  const pick = [...obs, ...sim.filter(u => u.year === 2026 || u.year === 2030)];
+  const rowsHtml = pick.map(u => `
+    <div class="stat-line"><div class="k">${u.year} · ${u.is_forecast ? 'mô phỏng' : 'quan trắc'}</div><div class="v num">${fmt(u.urban_ratio_percent,1)}%</div></div>
   `).join('');
-  document.getElementById('urbanStats').innerHTML = rowsHtml + `<p class="hint">Tỉ lệ diện tích đất xây dựng tăng đều, nên vùng đảo nhiệt có nguy cơ lan sang khu vực hiện còn là đất trống, đất nông nghiệp.</p>`;
+  const first = obs[obs.length - 1], last = sim[sim.length - 1];
+  document.getElementById('urbanStats').innerHTML = rowsHtml + (first && last ? `<p class="hint">Quan trắc thật chỉ có năm ${obs.map(u => u.year).join(' và ')} (ESA WorldCover); các năm sau là mô phỏng Markov từ ma trận chuyển đổi ${obs[0].year}→${first.year}. Tỉ lệ đất xây dựng tăng từ ${fmt(first.urban_ratio_percent,1)}% lên ${fmt(last.urban_ratio_percent,1)}% năm ${last.year}.</p>` : '');
 }
 
 // Hệ số tương quan Pearson theo năm — lấy từ API (r_lst_ndbi / r_lst_ndvi), null nếu chưa tính.
@@ -765,6 +913,9 @@ async function selectYear(year) {
     + (dL === null ? '' : ` (${dL >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(dL),1)}°C so với ${prevR.year})`)
     + (r.r_lst_ndbi !== null && r.r_lst_ndbi !== undefined ? `; nhiệt độ gắn chặt với bê tông hoá (r = ${fr(r.r_lst_ndbi)}) hơn là với cây xanh (r = ${fr(r.r_lst_ndvi)}).` : '.');
   updateCorrKpis(r);
+  updateScatter(year);
+  updateMapLink();
+  if (tvdiZones.length) renderTvdiYear(year);
 
   trendChart.data.datasets[0].pointRadius = rows.map(x => x.year === year ? 5 : 0);
   trendChart.data.datasets[0].pointBackgroundColor = C.heat;

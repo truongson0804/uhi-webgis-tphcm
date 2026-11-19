@@ -26,12 +26,12 @@ nói rõ trong UI thay vì giả vờ có.
    lấy từ geoBoundaries (open data, cùng nguồn FAO GAUL mà notebook GEE dùng). File:
    `dashboard/data/region_boundary_real.geojson`.
 
-2. **Phát hiện và xử lý minh bạch một mismatch dữ liệu quan trọng**: notebook GEE gốc chỉ
-   tính LST/NDVI/NDBI/NDWI trên AOI = TP.HCM cũ (`FAO/GAUL/2015/level1`, `ADM1_NAME='Ho Chi
-   Minh City'`), KHÔNG mở rộng sang Bình Dương/Bà Rịa-Vũng Tàu — dù ranh giới hiển thị trên
-   bản đồ là 3 tỉnh gộp (theo narrative "sau sáp nhập 01/07/2025" trong báo cáo). Đã ghi rõ
-   cảnh báo này trong `Region.description` (model) và `README.md`, KHÔNG được xóa bỏ cảnh báo
-   này trừ khi chạy lại notebook với AOI mở rộng thật.
+2. **Vùng tính toán (đã kiểm tra lại 02/11/2026)**: notebook mục 2 lấy AOI = 3 tỉnh cũ (TP.HCM,
+   Bình Dương, Bà Rịa-Vũng Tàu) từ `FAO/GAUL/2015/level1`, nên mọi chỉ số LST/NDVI/NDBI/NDWI, UTFVI,
+   lưới 1 km và điểm mẫu đều tính trên cả 3 tỉnh (gồm Côn Đảo). Cảnh báo cũ "chỉ tính trên TP.HCM
+   cũ" là của một phiên bản notebook trước và đã được bỏ. Ranh giới hiển thị ở trang tổng quan
+   (geoBoundaries, ~6.161 km²) hơi khác ranh giới GAUL dùng để tính (~6.650 km², gồm Côn Đảo và
+   phần ven biển); báo cáo nên ghi số liệu là tính trên ranh giới GAUL.
 
 3. **Heatmap thật mới nhất**: xuất 1.984 điểm mẫu thật (tọa độ + LST/NDVI/NDBI) từ
    `ee.Image.sample(..., geometries=True)` trong notebook (cell mục 9, năm 2026) →
@@ -92,6 +92,15 @@ nói rõ trong UI thay vì giả vờ có.
    thanh điều hướng nhanh (side-nav), popup/tooltip ranh giới, fix bug z-index panel bị che,
    fix white-flash khi tile load.
 
+11. **Chỉ số khô hạn TVDI** (notebook mục 9e, 18/11/2026): TVDI = (LST − LSTmin) / (LSTmax − LSTmin) theo
+   Sandholt và cộng sự (2002); cạnh khô/ướt hồi quy tuyến tính theo NDVI từ chính ảnh ghép mùa khô mỗi năm
+   (phân vị 98%/2% của LST trong từng khoảng NDVI 0,01, NDVI 0,1–0,8, ≥ 100 pixel 100 m), giới hạn [0, 1],
+   bỏ mặt nước (NDVI < 0); 5 mức theo ngưỡng 0,2/0,4/0,6/0,8. File: `tvdi_theo_nam.csv` (YearlyMetric.avg_tvdi +
+   hệ số cạnh khô/ướt), `tvdi_phan_cap.csv` (model `TVDIZone`), `tvdi_quan_huyen.csv` (DistrictYearStat.tvdi),
+   `tvdi_grid_1km_<năm>.json` (GridCell.tvdi, ghép theo tọa độ tâm ô cùng lưới UTM của mục 9d),
+   `maps/tvdi_<năm>.png`. API: `/api/tvdi-zones/`, thêm trường tvdi vào grid/district-stats/history.
+   TVDI không dự báo (cạnh khô/ướt khác nhau mỗi năm → giá trị tương đối trong năm).
+
 ## Môi trường local của người dùng (Windows)
 
 - Đang set up chạy local lần đầu trên máy Windows (trước đó code được phát triển/test trong
@@ -110,10 +119,9 @@ nói rõ trong UI thay vì giả vờ có.
   - Thư mục project: `D:\Do An Chuyen Nganh\uhi_webgis_django\` (25/10/2026 đã gỡ cấp lồng
     `uhi_webgis_django\uhi_webgis_django\` cũ; `venv` đã được tạo lại phần khởi động theo đường dẫn mới).
 
-## Việc đang làm dở / cần tiếp tục
-- Đang set up chạy local trên Windows lần đầu (GDAL + PostgreSQL), đã gần xong, có thể còn
-  vướng vài lỗi cấu hình nhỏ — xử lý tiếp theo kiểu debug thông thường (đọc traceback, sửa
-  đúng dòng báo lỗi).
+## Việc còn lại
+- Các cell 7b, 8b, 9d, 9e, 11b, 11c, 12.4 được chạy bằng script (kết quả đã lưu ra file và nạp vào
+  database) nên notebook chưa lưu output của chúng; chạy lại notebook nếu cần output để minh chứng.
 - Khi sửa `settings.py`, PHẢI xem kỹ file hiện tại trước khi đề xuất đổi, tránh đè mất dòng
   import có sẵn (đã từng bị mất `from pathlib import Path` do paste đè).
 
@@ -124,3 +132,11 @@ nói rõ trong UI thay vì giả vờ có.
   chế số liệu để lấp chỗ trống.
 - Người dùng không rành thuật ngữ kỹ thuật sâu — khi hướng dẫn thao tác, giải thích từng
   bước rõ ràng, cụ thể, kiểu "bấm vào đâu, gõ gì".
+
+10. **Rà soát dữ liệu (02/11/2026)**: đối chiếu notebook → file → database → web.
+   - Đô thị hoá: trước đây ghi cứng 3 số trong code và gắn nhãn sai năm 2026 là "quan trắc". Nay
+     thêm notebook mục 12.4 xuất `do_thi_hoa_markov.csv` (2020–2021 quan trắc ESA WorldCover,
+     2022–2030 mô phỏng Markov) và loader đọc file này.
+   - Dự báo mục 11b chạy lại trên đúng bảng mục 5 (`bang_tong_hop`): "quan trắc 2026" thống nhất
+     35,077°C ở mọi nơi; sai số kiểm định tuyến tính −0,21°C (trước ghi −0,22°C từ một lần chạy lệch).
+   - Bỏ bảng UTFVI 2026 ghi cứng (số trước khi sửa che mây) khỏi loader; diện tích vùng tính bằng PostGIS.

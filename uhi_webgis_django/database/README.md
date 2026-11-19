@@ -6,8 +6,8 @@ dữ liệu được nạp bằng `python manage.py load_uhi_data` từ các fil
 
 | File | Nội dung |
 |---|---|
-| `schema.sql` | Cấu trúc 10 bảng (CREATE TABLE, khóa chính, khóa ngoại, chỉ mục không gian GIST) — xuất thật từ CSDL bằng `pg_dump --schema-only` |
-| `truy_van_mau.sql` | 16 truy vấn SQL/PostGIS mẫu, mỗi câu ứng với một chức năng thật của WebGIS (tìm điểm gần nhất KNN, `ST_Within`, `ST_Contains`, `ST_Union`, `ST_Area`, `ST_AsGeoJSON`, thống kê theo năm/quận-huyện…) |
+| `schema.sql` | Cấu trúc 12 bảng (CREATE TABLE, khóa chính, khóa ngoại, chỉ mục không gian GIST) — xuất thật từ CSDL bằng `pg_dump --schema-only` |
+| `truy_van_mau.sql` | 18 truy vấn SQL/PostGIS mẫu, mỗi câu ứng với một chức năng thật của WebGIS (tìm điểm gần nhất KNN, `ST_Within`, `ST_Contains`, `ST_Union`, `ST_Area`, `ST_AsGeoJSON`, thống kê theo năm/quận-huyện…) |
 | `erd.png` | Sơ đồ quan hệ giữa các bảng (ERD) để chèn vào báo cáo |
 | `erd.html` | File nguồn vẽ `erd.png` (mở bằng trình duyệt) |
 

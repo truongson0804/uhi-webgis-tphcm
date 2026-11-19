@@ -16,3 +16,6 @@ _backup/
 
 # Bỏ dấu # dòng dưới nếu không muốn đẩy file báo cáo Word
 # *.docx
+
+# File khoá tạm của Word / Excel khi đang mở
+~$*

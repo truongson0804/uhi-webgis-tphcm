@@ -1,0 +1,19 @@
+﻿ma,ten,mong_doi,thuc_te,ket_qua
+TC01,Mở trang tổng quan,HTTP 200,"HTTP 200, 12 ms",Đạt
+TC02,Mở trang bản đồ tương tác,HTTP 200,"HTTP 200, 16 ms",Đạt
+TC03,Chỉ số trung bình theo năm khớp file notebook,"7 năm, LST trùng file CSV","7 năm, lệch LST lớn nhất so với CSV notebook = 0.0e+00",Đạt
+TC04,Lưới 1 km có dữ liệu cho cả 7 năm,7 năm đều có ô lưới,"số ô: 6.638, 6.650, 6.623, 6.652, 6.654, 6.650, 6.654",Đạt
+TC05,Lưới 1 km có chỉ số TVDI hợp lệ,"> 6.000 ô, TVDI ∈ [0, 1]","6.633 ô có TVDI, giá trị trong [0; 1]",Đạt
+TC06,Ranh giới quận/huyện GAUL 2015,38 đơn vị,38 quận/huyện,Đạt
+TC07,Diện tích UTFVI năm 2026 khớp file notebook,"7 dòng, trùng CSV","7 mức, diện tích trùng file utfvi_theo_nam.csv",Đạt
+TC08,Diện tích các mức TVDI,42 dòng (7 năm × 6 mức),"42 dòng, 7 năm",Đạt
+TC09,Tra cứu điểm mẫu gần nhất (PostGIS),Trả về 1 điểm kèm khoảng cách,"điểm cách 1143 m, LST 38.5°C, 143 ms",Đạt
+TC10,Chuỗi 2020–2026 theo phạm vi,3 phạm vi × 7 năm,"toàn vùng, tỉnh, quận/huyện đều đủ 7 năm",Đạt
+TC11,Dự báo 2027–2030 và kiểm định 2026,4 năm + 2 mô hình,"4 năm dự báo; sai số kiểm định: tuyến tính -0,21°C, đa thức bậc 2 -3,07°C",Đạt
+TC12,Dự báo theo từng chỉ số,4/4 chỉ số,4/4 chỉ số có dự báo toàn vùng,Đạt
+TC13,Năm không phải số,HTTP 400 kèm thông báo,"HTTP 400: Tham số year phải là số năm, vd: ?year=2026.",Đạt
+TC14,Tọa độ không hợp lệ,HTTP 400 kèm thông báo,HTTP 400: Cần tham số lat và lon hợp lệ.,Đạt
+TC15,Thiếu tham số tọa độ,HTTP 400 kèm thông báo,HTTP 400: Cần tham số lat và lon hợp lệ.,Đạt
+TC16,Phạm vi không tồn tại,HTTP 400 kèm thông báo,HTTP 400: scope không hợp lệ,Đạt
+TC17,Năm chưa có dữ liệu (1999),"Trả rỗng, không lỗi máy chủ","HTTP 200, 0 ô",Đạt
+TC18,Thời gian phản hồi API chính,< 2 giây,chậm nhất 1039 ms (lưới 1 km ~6.600 ô),Đạt

@@ -4,11 +4,12 @@ import os
 from django.conf import settings
 from django.shortcuts import render
 from rest_framework.decorators import api_view
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from .models import (
     Region, YearlyMetric, UTFVIZone, UrbanizationForecast, HeatSamplePoint,
-    District, DistrictYearStat, GridCell, LSTForecast, ForecastBacktest,
+    District, DistrictYearStat, GridCell, LSTForecast, ForecastBacktest, TVDIZone,
 )
 from .serializers import (
     RegionGeoSerializer,
@@ -16,6 +17,14 @@ from .serializers import (
     UTFVIZoneSerializer,
     UrbanizationForecastSerializer,
 )
+
+
+def _year(request, default=2026):
+    """Đọc ?year= từ URL; giá trị không phải số -> trả lỗi 400 thay vì lỗi máy chủ 500."""
+    try:
+        return int(request.GET.get("year", default))
+    except (TypeError, ValueError):
+        raise ValidationError({"detail": "Tham số year phải là số năm, vd: ?year=2026."})
 
 
 def dashboard_view(request):
@@ -56,7 +65,7 @@ def api_yearly_metric_detail(request, year):
 @api_view(["GET"])
 def api_utfvi_zones(request):
     """GET /api/utfvi-zones/?year=2026 — phân vùng cường độ đảo nhiệt UTFVI."""
-    year = request.GET.get("year", 2026)
+    year = _year(request)
     qs = UTFVIZone.objects.filter(year=year).order_by("order")
     return Response(UTFVIZoneSerializer(qs, many=True).data)
 
@@ -85,7 +94,7 @@ def api_heat_points(request):
 
     points: [[lat, lon, lst, ndvi, ndbi, n_obs, district_id], ...] (gọn để vẽ heatmap).
     """
-    year = int(request.GET.get("year", 2026))
+    year = _year(request)
     qs = HeatSamplePoint.objects.filter(year=year)
     pts = [[p.location.y, p.location.x, p.lst, p.ndvi, p.ndbi, p.n_obs, p.district_id] for p in qs]
     if not pts:
@@ -124,7 +133,7 @@ def api_heat_point_nearest(request):
         lon = float(request.GET["lon"])
     except (KeyError, ValueError):
         return Response({"detail": "Cần tham số lat và lon hợp lệ."}, status=400)
-    year = int(request.GET.get("year", 2026))
+    year = _year(request)
 
     target = Point(lon, lat, srid=4326)
     p = (HeatSamplePoint.objects.filter(year=year)
@@ -147,7 +156,7 @@ def api_heat_point_nearest(request):
 
 # ======================= Trang Bản đồ tương tác (/ban-do/) =======================
 
-GRID_LAYERS = ("lst", "ndvi", "ndbi", "ndwi")
+GRID_LAYERS = ("lst", "ndvi", "ndbi", "ndwi", "tvdi")
 
 
 def map_view(request):
@@ -166,7 +175,7 @@ _RANGE_ALL_CACHE = {}
 
 def _range_all_years():
     """Khoảng p2–p98 của từng lớp trên toàn bộ ô lưới 2020–2026 (thang màu "cố định toàn kỳ")."""
-    n = GridCell.objects.count()
+    n = (GridCell.objects.count(), GridCell.objects.filter(tvdi__isnull=False).count())
     if _RANGE_ALL_CACHE.get("n") != n:
         rng = {}
         for layer in GRID_LAYERS:
@@ -181,12 +190,12 @@ def _range_all_years():
 def api_map_grid(request):
     """GET /api/map/grid/?year=2026 — ô lưới 1 km (notebook mục 9d).
 
-    cells: [[lat, lon, lst, ndvi, ndbi, ndwi, coverage, district_id], ...]
+    cells: [[lat, lon, lst, ndvi, ndbi, ndwi, coverage, district_id, tvdi], ...]  (tvdi: notebook mục 9e)
     """
-    year = int(request.GET.get("year", 2026))
+    year = _year(request)
     rows = GridCell.objects.filter(year=year).values_list(
-        "center", "lst", "ndvi", "ndbi", "ndwi", "coverage", "district_id")
-    cells = [[c.y, c.x, lst, ndvi, ndbi, ndwi, cov, did] for c, lst, ndvi, ndbi, ndwi, cov, did in rows]
+        "center", "lst", "ndvi", "ndbi", "ndwi", "coverage", "district_id", "tvdi")
+    cells = [[c.y, c.x, lst, ndvi, ndbi, ndwi, cov, did, tvdi] for c, lst, ndvi, ndbi, ndwi, cov, did, tvdi in rows]
     metric = YearlyMetric.objects.filter(year=year).first()
     return Response({
         "year": year, "cell_m": 1000, "count": len(cells), "cells": cells,
@@ -210,11 +219,11 @@ def api_map_districts(request):
 @api_view(["GET"])
 def api_map_district_stats(request):
     """GET /api/map/district-stats/?year=2026 — trung bình toàn bộ pixel trong từng quận/huyện."""
-    year = int(request.GET.get("year", 2026))
+    year = _year(request)
     qs = DistrictYearStat.objects.filter(year=year).select_related("district")
     return Response([{
         "id": s.district_id, "name_vi": s.district.name_vi, "province": s.district.province,
-        "lst": s.lst, "ndvi": s.ndvi, "ndbi": s.ndbi, "ndwi": s.ndwi,
+        "lst": s.lst, "ndvi": s.ndvi, "ndbi": s.ndbi, "ndwi": s.ndwi, "tvdi": s.tvdi,
     } for s in qs])
 
 
@@ -230,23 +239,35 @@ def api_map_history(request):
 
     scope = request.GET.get("scope", "all")
     if scope == "all":
-        series = [{"year": m.year, "lst": m.avg_lst, "ndvi": m.avg_ndvi, "ndbi": m.avg_ndbi, "ndwi": m.avg_ndwi}
-                  for m in YearlyMetric.objects.order_by("year")]
+        series = [{"year": m.year, "lst": m.avg_lst, "ndvi": m.avg_ndvi, "ndbi": m.avg_ndbi, "ndwi": m.avg_ndwi,
+                   "tvdi": m.avg_tvdi} for m in YearlyMetric.objects.order_by("year")]
         source = "Trung bình toàn vùng (reduceRegion, notebook mục 5)"
     elif scope.startswith("district:"):
         did = int(scope.split(":", 1)[1])
-        series = [{"year": s.year, "lst": s.lst, "ndvi": s.ndvi, "ndbi": s.ndbi, "ndwi": s.ndwi}
+        series = [{"year": s.year, "lst": s.lst, "ndvi": s.ndvi, "ndbi": s.ndbi, "ndwi": s.ndwi, "tvdi": s.tvdi}
                   for s in DistrictYearStat.objects.filter(district_id=did).order_by("year")]
         source = "Trung bình quận/huyện (reduceRegions, notebook mục 9d)"
     elif scope.startswith("province:"):
         prov = scope.split(":", 1)[1]
         agg = (GridCell.objects.filter(district__province=prov).values("year")
-               .annotate(lst=Avg("lst"), ndvi=Avg("ndvi"), ndbi=Avg("ndbi"), ndwi=Avg("ndwi")).order_by("year"))
+               .annotate(lst=Avg("lst"), ndvi=Avg("ndvi"), ndbi=Avg("ndbi"), ndwi=Avg("ndwi"), tvdi=Avg("tvdi"))
+               .order_by("year"))
         series = list(agg)
         source = "Trung bình các ô lưới 1 km thuộc tỉnh (tính trên web)"
     else:
         return Response({"detail": "scope không hợp lệ"}, status=400)
     return Response({"scope": scope, "source": source, "series": series})
+
+
+@api_view(["GET"])
+def api_tvdi_zones(request):
+    """GET /api/tvdi-zones/?year=2026 — diện tích 5 mức khô hạn TVDI (+ mặt nước/không có dữ liệu), notebook mục 9e.
+    Bỏ ?year= để lấy mọi năm."""
+    qs = TVDIZone.objects.all()
+    if "year" in request.GET:
+        qs = qs.filter(year=_year(request))
+    return Response([{"year": z.year, "order": z.order, "class_name": z.class_name,
+                      "area_km2": z.area_km2, "color_hex": z.color_hex} for z in qs])
 
 
 @api_view(["GET"])

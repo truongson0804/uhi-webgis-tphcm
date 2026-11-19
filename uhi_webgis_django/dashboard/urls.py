@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/yearly-metrics/", views.api_yearly_metrics, name="api-yearly-metrics"),
     path("api/yearly-metrics/<int:year>/", views.api_yearly_metric_detail, name="api-yearly-metric-detail"),
     path("api/utfvi-zones/", views.api_utfvi_zones, name="api-utfvi-zones"),
+    path("api/tvdi-zones/", views.api_tvdi_zones, name="api-tvdi-zones"),
     path("api/urbanization/", views.api_urbanization, name="api-urbanization"),
     path("api/heat-points/", views.api_heat_points, name="api-heat-points"),
     path("api/heat-points/nearest/", views.api_heat_point_nearest, name="api-heat-point-nearest"),

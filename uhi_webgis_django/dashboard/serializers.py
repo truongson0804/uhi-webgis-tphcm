@@ -19,7 +19,8 @@ class YearlyMetricSerializer(serializers.ModelSerializer):
     class Meta:
         model = YearlyMetric
         fields = ["year", "avg_lst", "avg_ndvi", "avg_ndbi", "avg_ndwi", "heatmap_image",
-                  "r_lst_ndbi", "r_lst_ndvi", "corr_n_points"]
+                  "r_lst_ndbi", "r_lst_ndvi", "corr_n_points",
+                  "avg_tvdi", "tvdi_dry_a", "tvdi_dry_b", "tvdi_dry_r2", "tvdi_wet_a", "tvdi_wet_b", "tvdi_wet_r2"]
 
 
 class UTFVIZoneSerializer(serializers.ModelSerializer):

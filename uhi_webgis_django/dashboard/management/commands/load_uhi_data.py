@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand
 
 from dashboard.models import (
     Region, YearlyMetric, UTFVIZone, UrbanizationForecast, HeatSamplePoint,
-    District, DistrictYearStat, GridCell, LSTForecast, ForecastBacktest, ForecastSeries,
+    District, DistrictYearStat, GridCell, LSTForecast, ForecastBacktest, ForecastSeries, TVDIZone,
 )
 
 CSV_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "bang_tong_hop_UHI_TPHCM_2020_2026.csv"
@@ -52,33 +52,25 @@ DISTRICT_NAME_VI = {
     "Tan Thanh": "Tân Thành", "Vung Tau City": "Vũng Tàu", "Xuyen Moc": "Xuyên Mộc",
 }
 
-# Phân vùng UTFVI năm 2026 (km²) — kết quả từ Bước 8 của notebook phân tích với cách che mây CŨ
-# (chỉ bit mây + bóng mây). Chỉ dùng khi chưa có utfvi_2026.csv từ lần chạy notebook mới.
-UTFVI_2026 = [
-    ("Không UHI", 3449.0, "#0E9488"),
-    ("Yếu", 120.4, "#EAB308"),
-    ("Trung bình", 118.5, "#EA9C08"),
-    ("Mạnh", 119.1, "#C77B12"),
-    ("Rất mạnh", 113.6, "#C2410C"),
-    ("Nghiêm trọng", 2698.0, "#9F1C2E"),
-]
+# Chỉ số khô hạn TVDI (notebook mục 9e): trung bình + cạnh khô/ướt theo năm, diện tích 5 mức,
+# trung bình quận/huyện và lưới 1 km (cùng lưới UTM của mục 9d -> ghép với GridCell theo tọa độ tâm ô).
+TVDI_YEAR_PATH = DATA_DIR / "tvdi_theo_nam.csv"
+TVDI_CLASS_PATH = DATA_DIR / "tvdi_phan_cap.csv"
+TVDI_DISTRICT_PATH = DATA_DIR / "tvdi_quan_huyen.csv"
+TVDI_COLORS = {
+    "Rất ẩm": "#1A9850", "Ẩm": "#91CF60", "Bình thường": "#FEE08B", "Khô": "#FC8D59", "Rất khô": "#D73027",
+    "Mặt nước / không có dữ liệu": "#4E5A78",
+}
 
-# Kết quả mô phỏng chuỗi Markov (tỉ lệ diện tích đô thị hóa), từ notebook.
-URBANIZATION = [
-    (2021, 14.8, False),
-    (2026, 17.6, False),
-    (2030, 19.1, True),
-]
+# Tỉ lệ diện tích đô thị hoá (notebook mục 12.4, do_thi_hoa_markov.csv): 2020 và 2021 là quan trắc
+# từ ESA WorldCover (5.000 điểm mẫu, seed=1); 2022–2030 là mô phỏng chuỗi Markov.
+URBAN_PATH = DATA_DIR / "do_thi_hoa_markov.csv"
 
-# Ranh giới hành chính THẬT (không phải hình chữ nhật gần đúng) của vùng nghiên cứu
-# sau sáp nhập 01/07/2025 — gộp (dissolve) ranh giới cấp tỉnh thật của TP.HCM cũ,
-# Bình Dương cũ và Bà Rịa - Vũng Tàu cũ, lấy từ geoBoundaries (open data, cùng nguồn
-# gốc FAO GAUL mà notebook GEE dùng). File này được tạo sẵn trong region_boundary_real.geojson.
-#
-# LƯU Ý QUAN TRỌNG: các chỉ số LST/NDVI/NDBI/NDWI theo năm (bảng YearlyMetric) chỉ được
-# tính trên vùng TP.HCM cũ trong notebook GEE gốc (biến aoi = FAO/GAUL/2015/level1,
-# ADM1_NAME='Ho Chi Minh City') — KHÔNG bao phủ Bình Dương/Bà Rịa-Vũng Tàu. Ranh giới
-# hiển thị trên bản đồ (3 tỉnh gộp) rộng hơn vùng thực sự đã tính chỉ số. Xem README.
+# Ranh giới hiển thị của vùng nghiên cứu sau sáp nhập 01/07/2025: gộp ranh giới cấp tỉnh của TP.HCM cũ,
+# Bình Dương cũ và Bà Rịa - Vũng Tàu cũ, lấy từ geoBoundaries (region_boundary_real.geojson).
+# Mọi chỉ số (YearlyMetric, UTFVI, lưới 1 km, điểm mẫu) được notebook tính trên AOI = 3 tỉnh cũ này theo
+# FAO GAUL 2015 cấp 1 (mục 2 của notebook). Ranh giới GAUL gồm cả Côn Đảo và phần ven biển nên rộng hơn
+# bản geoBoundaries một chút; diện tích AOI GAUL lấy từ hợp 38 quận/huyện (bảng District).
 
 
 def _load_region_boundary():
@@ -95,20 +87,24 @@ class Command(BaseCommand):
     help = "Nạp dữ liệu thật (CSV + kết quả notebook) vào database PostGIS"
 
     def handle(self, *args, **options):
+        boundary = _load_region_boundary()
+        # Diện tích trên mặt cầu (geography) của ranh giới hiển thị, tính bằng PostGIS — không ghi tay
+        from django.db import connection
+        with connection.cursor() as c:
+            c.execute("SELECT ST_Area(ST_GeomFromEWKT(%s)::geography) / 1e6", [boundary.ewkt])
+            boundary_area_km2 = c.fetchone()[0]
         region, created = Region.objects.update_or_create(
             name="TP. Hồ Chí Minh (sau sáp nhập 01/07/2025)",
             defaults={
                 "description": (
                     "Vùng nghiên cứu gồm TP.HCM cũ, tỉnh Bình Dương cũ và tỉnh Bà Rịa - "
                     "Vũng Tàu cũ, hợp nhất theo Nghị quyết sáp nhập đơn vị hành chính "
-                    "ngày 01/07/2025. Ranh giới hiển thị là ranh giới hành chính thật "
-                    "(gộp từ dữ liệu cấp tỉnh geoBoundaries/FAO GAUL), không phải hình "
-                    "chữ nhật xấp xỉ. Lưu ý: các chỉ số LST/NDVI/NDBI/NDWI theo năm chỉ "
-                    "được tính trên vùng TP.HCM cũ (theo notebook GEE gốc), chưa mở rộng "
-                    "sang Bình Dương/Bà Rịa-Vũng Tàu."
+                    "ngày 01/07/2025. Các chỉ số LST/NDVI/NDBI/NDWI được tính trên ranh "
+                    "giới 3 tỉnh cũ theo FAO GAUL 2015 (gồm cả Côn Đảo); ranh giới hiển thị "
+                    "trên bản đồ tổng quan lấy từ geoBoundaries."
                 ),
-                "boundary": _load_region_boundary(),
-                "area_km2": 6162.6,
+                "boundary": boundary,
+                "area_km2": round(boundary_area_km2, 1),
             },
         )
         self.stdout.write(self.style.SUCCESS(f"Region {'tạo mới' if created else 'cập nhật'}: {region}"))
@@ -149,14 +145,14 @@ class Command(BaseCommand):
         else:
             self.stderr.write(self.style.WARNING(f"Không thấy {CORR_PATH} — bỏ qua hệ số tương quan"))
 
+        utfvi = []
         if UTFVI_CSV_PATH.exists():
             with open(UTFVI_CSV_PATH, newline="", encoding="utf-8-sig") as f:
                 utfvi = [(r["class_name"], float(r["area_km2"]), int(r["order"]), int(r["year"]))
                          for r in csv.DictReader(f)]
-            source = UTFVI_CSV_PATH.name
         else:
-            utfvi = [(name, area, order, 2026) for order, (name, area, _) in enumerate(UTFVI_2026)]
-            source = "số liệu cũ trong code (chưa có utfvi_2026.csv)"
+            self.stderr.write(self.style.WARNING("Không có file UTFVI từ notebook (mục 8/8b) — bỏ qua"))
+        source = UTFVI_CSV_PATH.name
         for year in {u[3] for u in utfvi}:
             UTFVIZone.objects.filter(year=year).delete()
         for name, area, order, year in utfvi:
@@ -166,13 +162,18 @@ class Command(BaseCommand):
             )
         self.stdout.write(self.style.SUCCESS(f"Đã nạp {len(utfvi)} phân vùng UTFVI từ {source}"))
 
-        for year, ratio, is_forecast in URBANIZATION:
-            UrbanizationForecast.objects.update_or_create(
-                year=year, defaults={
-                    "region": region, "urban_ratio_percent": ratio, "is_forecast": is_forecast,
-                }
-            )
-        self.stdout.write(self.style.SUCCESS(f"Đã nạp {len(URBANIZATION)} mốc mô phỏng đô thị hóa"))
+        if URBAN_PATH.exists():
+            with open(URBAN_PATH, newline="", encoding="utf-8-sig") as f:
+                urban = list(csv.DictReader(f))
+            UrbanizationForecast.objects.all().delete()
+            for r in urban:
+                UrbanizationForecast.objects.create(
+                    region=region, year=int(r["year"]), urban_ratio_percent=float(r["urban_ratio_percent"]),
+                    is_forecast=r["is_forecast"].strip().lower() == "true",
+                )
+            self.stdout.write(self.style.SUCCESS(f"Đã nạp {len(urban)} năm đô thị hoá (quan trắc + mô phỏng Markov)"))
+        else:
+            self.stderr.write(self.style.WARNING(f"Không thấy {URBAN_PATH.name} — bỏ qua đô thị hoá"))
 
         for path in sorted(DATA_DIR.glob("lst_points_*.geojson")):
             try:
@@ -306,3 +307,50 @@ class Command(BaseCommand):
                     actual_2026=fnum(r0["actual_2026"]),
                 )
             self.stdout.write(self.style.SUCCESS(f"Đã nạp {len(groups)} chuỗi dự báo theo chỉ số/quận-huyện"))
+
+        self._load_tvdi()
+
+    def _load_tvdi(self):
+        """Chỉ số khô hạn TVDI (notebook mục 9e). Thiếu file nào thì bỏ qua phần đó."""
+        num = lambda v: float(v) if v not in (None, "", "nan") else None
+        if TVDI_YEAR_PATH.exists():
+            with open(TVDI_YEAR_PATH, newline="", encoding="utf-8-sig") as f:
+                for r in csv.DictReader(f):
+                    YearlyMetric.objects.filter(year=int(r["year"])).update(
+                        avg_tvdi=num(r["tvdi_mean"]), tvdi_dry_a=num(r["dry_a"]), tvdi_dry_b=num(r["dry_b"]),
+                        tvdi_dry_r2=num(r["dry_r2"]), tvdi_wet_a=num(r["wet_a"]), tvdi_wet_b=num(r["wet_b"]),
+                        tvdi_wet_r2=num(r["wet_r2"]))
+            self.stdout.write(self.style.SUCCESS("Đã nạp TVDI trung bình theo năm"))
+        else:
+            self.stderr.write(self.style.WARNING(f"Không thấy {TVDI_YEAR_PATH.name} — bỏ qua TVDI"))
+            return
+
+        if TVDI_CLASS_PATH.exists():
+            with open(TVDI_CLASS_PATH, newline="", encoding="utf-8-sig") as f:
+                rows = list(csv.DictReader(f))
+            TVDIZone.objects.all().delete()
+            TVDIZone.objects.bulk_create([TVDIZone(
+                year=int(r["year"]), order=int(r["order"]), class_name=r["class_name"], area_km2=float(r["area_km2"]),
+                color_hex=TVDI_COLORS.get(r["class_name"], "#4E5A78")) for r in rows])
+            self.stdout.write(self.style.SUCCESS(f"Đã nạp {len(rows)} dòng diện tích mức TVDI"))
+
+        if TVDI_DISTRICT_PATH.exists():
+            by_code = {d.code: d for d in District.objects.all()}
+            n = 0
+            with open(TVDI_DISTRICT_PATH, newline="", encoding="utf-8-sig") as f:
+                for r in csv.DictReader(f):
+                    d = by_code.get(int(float(r["ADM2_CODE"])))
+                    if d:
+                        n += DistrictYearStat.objects.filter(district=d, year=int(r["year"])).update(tvdi=num(r["TVDI"]))
+            self.stdout.write(self.style.SUCCESS(f"Đã nạp TVDI cho {n} dòng quận/huyện theo năm"))
+
+        for path in sorted(DATA_DIR.glob("tvdi_grid_1km_*.json")):
+            year = int(path.stem.rsplit("_", 1)[1])
+            with open(path, encoding="utf-8") as f:
+                vals = {(round(lon, 5), round(lat, 5)): v for lon, lat, v in json.load(f)["cells"]}
+            cells = list(GridCell.objects.filter(year=year).only("id", "center"))
+            for c in cells:
+                c.tvdi = vals.get((round(c.center.x, 5), round(c.center.y, 5)))
+            GridCell.objects.bulk_update(cells, ["tvdi"], batch_size=1000)
+            n = sum(c.tvdi is not None for c in cells)
+            self.stdout.write(self.style.SUCCESS(f"Đã ghép TVDI cho {n} / {len(cells)} ô lưới năm {year}"))

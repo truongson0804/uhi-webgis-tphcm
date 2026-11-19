@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bản đồ đảo nhiệt TP.HCM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23141414'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23c2410c'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -57,9 +58,9 @@
   .controls { display:grid; grid-template-columns:minmax(480px,2.3fr) minmax(190px,1fr) minmax(390px,1.9fr) auto; gap:0; background:var(--paper); border:1px solid var(--border); border-radius:var(--radius); box-shadow:var(--shadow); }
   .step { padding:14px 16px; border-right:1px dashed var(--border); min-width:0; }
   .step:last-child { border-right:none; }
-  .step .lbl { font-size:11.5px; color:var(--muted); margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+  .step .lbl { font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:flex; align-items:center; gap:8px; }
   .step .lbl i { font-style:normal; width:20px; height:20px; border-radius:50%; background:linear-gradient(135deg,#0D7A70,#13253A); color:#fff; font-size:11px; display:inline-flex; align-items:center; justify-content:center; font-weight:700; }
-  .layer-btns { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .layer-btns { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
   .layer-btns button { font-family:inherit; text-align:left; padding:8px 10px; border-radius:11px; border:1px solid var(--border); background:var(--panel); color:var(--text); cursor:pointer; line-height:1.25; position:relative; transition:transform .15s, box-shadow .2s, border-color .2s; }
   .layer-btns button::before { content:''; display:block; height:4px; border-radius:3px; margin-bottom:6px; background:var(--sw, #ccc); }
   .layer-btns button[data-l=lst] { --sw: linear-gradient(90deg,#FFF7BC,#FE9929,#8C2D04); }
@@ -67,8 +68,9 @@
   .layer-btns button[data-l=ndvi] { --sw: linear-gradient(90deg,#8C510A,#DFC27D,#7FBC41,#1B5E20); }
   .layer-btns button[data-l=ndbi] { --sw: linear-gradient(90deg,#2166AC,#F7F7F7,#EF8A62,#B2182B); }
   .layer-btns button[data-l=ndwi] { --sw: linear-gradient(90deg,#A6611A,#F5F5F5,#80CDC1,#01665E); }
+  .layer-btns button[data-l=tvdi] { --sw: linear-gradient(90deg,#1A9850,#A6D96A,#FEE08B,#FDAE61,#D73027); }
   .layer-btns button:hover { transform:translateY(-2px); box-shadow:var(--shadow); }
-  .layer-btns button b { display:block; font-size:12.5px; }
+  .layer-btns button b { display:block; font-size:12.5px; white-space:nowrap; }
   .layer-btns button small { display:block; font-size:10.5px; color:var(--dim); margin-top:2px; }
   .layer-btns button:hover { border-color:var(--border-strong); }
   .layer-btns button.active { border-color:var(--sky); background:var(--sky-soft); box-shadow:inset 0 0 0 1px var(--sky); }
@@ -138,6 +140,7 @@
   .map-search input { flex:1; min-width:0; background:none; border:none; outline:none; color:var(--text); font-family:'IBM Plex Mono',monospace; font-size:12px; padding:8px 0; }
   .hover-box { position:absolute; bottom:12px; left:12px; z-index:1000; background:rgba(255,253,248,.96); border:1px solid var(--border-strong); border-radius:9px; padding:8px 11px; font-size:11.5px; pointer-events:none; display:none; line-height:1.55; min-width:210px; box-shadow:0 2px 8px rgba(0,0,0,.08); }
   .hover-box b { font-family:'IBM Plex Mono',monospace; font-weight:500; }
+  .hover-box.idle { display:block; min-width:0; color:var(--muted); background:rgba(255,253,248,.88); }
   .map-empty { position:absolute; inset:0; z-index:1001; display:none; align-items:center; justify-content:center; text-align:center; padding:30px; background:rgba(243,239,230,.9); color:var(--muted); font-size:13.5px; line-height:1.6; }
   .pick-marker { width:16px; height:16px; border-radius:50%; border:2px solid var(--ink); box-shadow:0 0 0 4px rgba(34,48,43,.18); background:rgba(255,255,255,.6); }
   .leaflet-control-scale-line { background:rgba(255,253,248,.85); color:var(--muted); border-color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:10px; }
@@ -147,6 +150,29 @@
   .leaflet-popup-content .pt { font-weight:700; color:var(--sky); font-size:13px; }
   .pp-sample { margin-top:8px; padding-top:8px; border-top:1px solid var(--border); font-size:11.5px; }
   .pp-sample .h { font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:3px; }
+  /* Nhãn địa danh tiếng Việt có dấu (thay lớp nhãn không dấu của Esri); hiện dần theo mức zoom */
+  .dlabel { position:absolute; left:0; top:0; transform:translate(-50%,-50%); white-space:nowrap; pointer-events:none; font:600 11px/1.2 'Be Vietnam Pro',sans-serif; color:#13253A; text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff; }
+  .dlabel.prov { font-size:12.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .map-dark .dlabel { color:#F3F6F9; text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000; }
+  .dlabel.d { display:none; }
+  .zl-10 .dlabel.m10, .zl-11 .dlabel.m10, .zl-11 .dlabel.m11, .zl-12 .dlabel.d { display:block; }
+  .zl-10 .dlabel.prov, .zl-11 .dlabel.prov, .zl-12 .dlabel.prov { display:none; }
+  .map-btn { position:absolute; top:10px; right:12px; z-index:1000; width:34px; height:34px; border-radius:9px; border:1px solid var(--border-strong); background:rgba(255,253,248,.96); color:var(--text); cursor:pointer; font-size:16px; line-height:1; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .map-btn:hover { color:var(--sky); border-color:var(--sky); }
+  .area-tip { right:56px; }
+  .map-box:fullscreen { border-radius:0; border:none; }
+  .map-box:fullscreen #map { height:100vh; }
+  .mini-legend { display:none; position:absolute; right:12px; bottom:40px; z-index:1000; width:280px; background:rgba(255,255,255,.96); border:1px solid var(--border-strong); border-radius:12px; padding:10px 12px; box-shadow:0 6px 18px -8px rgba(16,24,40,.3); }
+  .map-box:fullscreen .mini-legend { display:block; }
+  .mini-legend .note { display:none; }
+  .legend .hist { display:block; width:100%; height:34px; margin-top:8px; }
+  .legend .hist-cap { font-size:10.5px; color:var(--dim); margin-top:2px; }
+  .legend .cats b { font-family:'IBM Plex Mono',monospace; font-weight:500; color:var(--muted); margin-left:4px; }
+  .cmp-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; color:var(--muted); }
+  .cmp-row select { font-family:'IBM Plex Mono',monospace; font-size:12px; padding:5px 8px; border-radius:8px; border:1px solid var(--border); background:var(--panel); color:var(--text); cursor:pointer; }
+  .cmp-row select.on { border-color:var(--warm); color:var(--warm); font-weight:600; }
+  .year-chips button.cmp { border-color:var(--warm); color:var(--warm); border-style:dashed; }
+  .chip.cmp { border-color:var(--warm); background:#FFF4EA; color:#9A3412; font-weight:600; }
 
   .readout { background:var(--paper); border:1px solid var(--border); border-radius:var(--radius); padding:18px; display:flex; flex-direction:column; gap:16px; max-height:clamp(562px, calc(100vh - 298px), 762px); overflow-y:auto; box-shadow:var(--shadow); scrollbar-width:thin; }
   .readout > div { animation:fadeUp .35s ease both; }
@@ -187,7 +213,13 @@
 
   .samples { margin-top:28px; }
   .samples .kpis { margin-top:0; }
-  #fcScopeNote:not(:empty) { margin:0 0 12px; }
+  #fcScopeNote:not(:empty), #btScopeNote:not(:empty) { margin:0 0 12px; }
+  .bt-verdict:not(:empty) { margin-top:12px; padding:14px 18px; border-radius:var(--radius); background:rgba(15,118,110,.07); border:1px solid rgba(15,118,110,.25); font-size:14px; line-height:1.7; }
+  .bt-verdict b { color:#0F766E; }
+  .kpi.best { border-color:rgba(15,118,110,.55); box-shadow:0 0 0 2px rgba(15,118,110,.15), var(--shadow); }
+  .kpi .badge { font-family:'Be Vietnam Pro',system-ui,sans-serif; letter-spacing:0; display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; margin-left:8px; vertical-align:middle; }
+  .kpi .badge.good { background:#0F766E; color:#fff; }
+  .kpi .badge.dir { background:rgba(34,48,43,.07); color:var(--muted); font-weight:600; }
   .sample-note:not(:empty) { margin-top:10px; font-size:12.5px; color:#7C2D12; background:#FFF6EC; border:1px solid #F3C9A2; border-radius:9px; padding:9px 12px; line-height:1.6; }
   .samples .kpi::before { background:var(--heat); }
   .explain:empty { display:none !important; }
@@ -231,7 +263,23 @@
   .about ul { margin:0; padding-left:20px; }
   .about li { font-size:13px; color:var(--muted); line-height:1.7; margin-bottom:4px; }
   .about li b { color:var(--text); font-weight:600; }
-  .src-foot { margin-top:34px; font-size:11.5px; color:var(--dim); line-height:1.6; border-top:1px solid var(--border); padding-top:14px; }
+  .about .about-layer { margin-bottom:16px; border-left:4px solid var(--accent, #0D7A70); }
+  .about .about-layer .tag { display:inline-block; font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .about .about-layer h3 { font-size:18px; margin:4px 0 4px; }
+  .about .about-layer h4 { margin-top:18px; }
+  .about .about-layer .formula { font-family:'Cambria Math','Cambria','Times New Roman',serif; font-size:19px; padding:14px 18px; background:rgba(13,122,112,.06); border-radius:10px; line-height:2.4; color:var(--text); }
+  .about .about-layer .formula sub { font-size:.65em; }
+  .about .frac { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 4px; }
+  .about .frac > span { padding:0 6px; line-height:1.35; }
+  .about .frac > span:first-child { border-bottom:1.5px solid currentColor; }
+  .about .about-layer .where { margin:10px 0 2px; font-size:13px; color:var(--muted); }
+  .about .about-layer li i, .about .about-layer .formula i { font-family:'Cambria Math','Cambria','Times New Roman',serif; }
+  .about .about-layer .para { font-size:13.5px; line-height:1.75; color:var(--text); margin:0; }
+  .about .muc { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; }
+  .about .muc > div { display:flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line, #E5EAF0); border-radius:8px; font-size:13px; }
+  .about .muc .sw { width:14px; height:14px; border-radius:3px; flex:none; }
+  .about .muc small { margin-left:auto; color:var(--muted); white-space:nowrap; }
+  .about .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
 
   @media (max-width:1100px) {
     .controls { grid-template-columns:1fr 1fr; }
@@ -242,7 +290,9 @@
     .kpis { grid-template-columns:repeat(2,1fr); }
   }
   @media (max-width:640px) {
-    .topbar { padding:10px 16px; } .tabs { margin-left:0; }
+    /* điện thoại: thanh trên không dính cố định (tránh che 1/3 màn hình), tab cuộn ngang trên 1 dòng */
+    .topbar { position:relative; padding:10px 16px; gap:10px; } .brand small { display:none; }
+    .tabs { margin-left:0; flex-wrap:nowrap; overflow-x:auto; width:100%; scrollbar-width:none; } .tab { white-space:nowrap; }
     .wrap { padding:16px 16px 60px; }
     .controls { grid-template-columns:1fr; } .step { border-right:none; border-bottom:1px dashed var(--border); }
     .layer-btns { grid-template-columns:repeat(2,1fr); }
@@ -266,19 +316,19 @@
     <button type="button" class="tab" data-pane="pBacktest">Kiểm tra dự báo</button>
     <button type="button" class="tab" data-pane="pAbout">Cách đọc &amp; hạn chế</button>
   </nav>
-  <button type="button" class="btn" id="btnExport">↓ Tải số liệu (CSV)</button>
-</header>
+  <button type="button" class="btn" id="btnExport">↓ Tải số liệu (CSV)</button></header>
 
 <div class="wrap">
-  <section class="controls" aria-label="Bộ lọc bản đồ">
+  <section class="controls" aria-label="Bảng điều khiển bản đồ">
     <div class="step">
-      <div class="lbl"><i>1</i> Bạn muốn xem chỉ số gì?</div>
+      <div class="lbl"><i>1</i> Chỉ số</div>
       <div class="layer-btns" id="layerBtns">
-        <button type="button" data-l="lst" class="active"><b>Nhiệt độ</b><small>bề mặt (LST)</small></button>
-        <button type="button" data-l="utfvi"><b>Đảo nhiệt</b><small>mức độ (UTFVI)</small></button>
+        <button type="button" data-l="lst" class="active"><b>Nhiệt độ</b><small>LST</small></button>
+        <button type="button" data-l="utfvi"><b>Đảo nhiệt</b><small>UTFVI</small></button>
         <button type="button" data-l="ndvi"><b>Cây xanh</b><small>NDVI</small></button>
         <button type="button" data-l="ndbi"><b>Bê tông</b><small>NDBI</small></button>
-        <button type="button" data-l="ndwi"><b>Độ ẩm</b><small>nước (NDWI)</small></button>
+        <button type="button" data-l="ndwi"><b>Độ ẩm</b><small>NDWI</small></button>
+        <button type="button" data-l="tvdi"><b>Khô hạn</b><small>TVDI</small></button>
       </div>
       <select class="hidden-ctrl" id="fLayer">
         <option value="lst">Nhiệt độ bề mặt (LST)</option>
@@ -286,28 +336,32 @@
         <option value="ndvi">Chỉ số thực vật (NDVI)</option>
         <option value="ndbi">Chỉ số xây dựng (NDBI)</option>
         <option value="ndwi">Chỉ số nước (NDWI)</option>
+        <option value="tvdi">Chỉ số khô hạn (TVDI)</option>
       </select>
     </div>
     <div class="step">
-      <div class="lbl"><i>2</i> Ở khu vực nào?</div>
+      <div class="lbl"><i>2</i> Khu vực</div>
       <select class="f-select" id="fArea"><option value="all">Toàn vùng (3 tỉnh cũ)</option></select>
       <small class="sub">Hoặc bấm tên quận/huyện trong bảng xếp hạng bên dưới</small>
     </div>
     <div class="step">
-      <div class="lbl"><i>3</i> Năm nào? <span class="num" id="fYearVal" style="margin-left:auto;color:var(--text)">2026</span></div>
+      <div class="lbl"><i>3</i> Năm quan sát <span class="num" id="fYearVal" style="margin-left:auto;color:var(--text)">2026</span></div>
       <div class="year-chips" id="yearChips"></div>
       <div class="year-track"><div id="yearTrack"></div></div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
         <button type="button" class="play-btn" id="btnPlay" title="Tự động chuyển lần lượt từng năm 2020 → 2026">▶ Xem diễn biến</button>
-        <small class="sub" style="margin:0">Mỗi năm là ảnh ghép mùa khô (tháng 1–3)</small>
+        <div class="cmp-row" style="margin:0 0 0 auto">
+          <span>So sánh với</span>
+          <select id="fCmp" title="Tô màu theo mức thay đổi của từng ô 1 km giữa năm đang xem và năm được chọn"><option value="">— không —</option></select>
+        </div>
       </div>
       <input type="range" class="hidden-ctrl" id="fYear" min="2020" max="2026" step="1" value="2026">
       <div class="hidden-ctrl" id="fYearTicks"></div>
     </div>
     <div class="step">
-      <div class="lbl"><i>4</i> Tuỳ chọn</div>
+      <div class="lbl"><i>4</i> Hiển thị</div>
       <details class="opts">
-        <summary>⚙ Hiển thị</summary>
+        <summary>⚙ Tuỳ chỉnh</summary>
         <div class="opts-panel">
           <div class="f-label">Lọc dữ liệu</div>
           <label class="f-check"><input type="checkbox" id="fCoverage">
@@ -344,8 +398,10 @@
           <div id="map"></div>
           <form class="map-search" id="mapSearch" autocomplete="off"><span>⌕</span><input id="mapSearchInput" placeholder="Nhập tọa độ, vd: 10.776, 106.700"></form>
           <button type="button" class="goto" id="btnGoto">⌖ Về khu vực đang chọn</button>
-          <div class="hover-box" id="hoverBox"></div>
+          <button type="button" class="map-btn" id="btnFull" title="Xem bản đồ toàn màn hình (Esc để thoát)">⛶</button>
+          <div class="hover-box idle" id="hoverBox"></div>
           <div class="area-tip" id="areaTip"></div>
+          <div class="mini-legend legend" id="miniLegend"></div>
           <div class="map-empty" id="mapEmpty"></div>
         </div>
         <aside class="readout">
@@ -360,16 +416,8 @@
             <div class="legend" id="legend"></div>
           </div>
           <div>
-            <h5>Chỉ số này nghĩa là gì?</h5>
+            <h5>Ý nghĩa chỉ số</h5>
             <div class="meaning" id="layerHelp"></div>
-          </div>
-          <div>
-            <h5>Cách dùng bản đồ</h5>
-            <ul class="howto">
-              <li><b>Rê chuột</b> lên bản đồ: xem nhanh số liệu ô 1 km.</li>
-              <li><b>Bấm</b> một chỗ: xem chi tiết + điểm đo mẫu gần nhất.</li>
-              <li>Mỗi <b>ô vuông</b> = 1 km × 1 km, là trung bình các điểm ảnh 30 m bên trong.</li>
-            </ul>
           </div>
         </aside>
       </div>
@@ -419,7 +467,7 @@
           </div>
         </div>
         <div class="rank-list" id="rankList"></div>
-        <div class="foot-note">Giá trị = trung bình toàn bộ pixel 100 m trong quận/huyện (Earth Engine <code>reduceRegions</code>, notebook mục 9d). Bấm một dòng để chọn khu vực. ⚠ Côn Đảo có NDBI cao bất thường mọi năm (0,5–0,7) dù ít nhà cửa — nhiều khả năng do ô ảnh sát biển/đá ven bờ, nên không dùng để đánh giá mức bê tông hoá. Ranh giới theo FAO GAUL 2015 — một số đơn vị đã thay đổi sau đó (vd. Quận 2, Quận 9 và Thủ Đức nay thuộc TP Thủ Đức; Tân Thành nay là TX Phú Mỹ), và cấp quận/huyện đã bãi bỏ từ 01/07/2025.</div>
+        <div class="foot-note">Trung bình toàn bộ điểm ảnh 100 m trong mỗi quận/huyện · bấm một dòng để chọn khu vực đó.</div>
       </div>
     </section>
 
@@ -442,14 +490,18 @@
 
     <!-- ===== Kiểm định ===== -->
     <section class="pane" id="pBacktest">
-      <div class="sec-row"><h4 id="btTitle">Kiểm định ngược năm 2026</h4><span>Notebook mục 11c</span></div>
-      <p class="note">Huấn luyện <b>cùng 2 mô hình</b> của mục Dự báo nhưng chỉ trên dữ liệu 2020–2025, dự báo năm 2026, rồi so với giá trị 2026 quan trắc thật từ Landsat (theo chỉ số và khu vực đang chọn). Sai số cho biết mô hình đáng tin đến đâu khi ngoại suy 1 năm.</p>
-      <div class="grid-2" id="btCards" style="margin-top:14px"></div>
-      <div class="panel" style="margin-top:12px"><div class="chart-wrap" style="height:260px"><canvas id="btChart"></canvas></div></div>
+      <div class="sec-row"><h4 id="btTitle">Kiểm định ngược năm 2026</h4></div>
+      <p class="note"><b>Cách kiểm tra:</b> dùng <b>đúng 2 mô hình</b> của tab Dự báo nhưng chỉ cho học dữ liệu 2020–2025, để mô hình “đoán” năm 2026, rồi so với giá trị 2026 đo thật từ ảnh Landsat. Mô hình đoán càng sát thì dự báo 2027–2030 càng đáng tin.</p>
+      <div class="sample-note" id="btScopeNote"></div>
+      <div class="bt-verdict" id="btVerdict"></div>
+      <div class="grid-2" id="btCards" style="margin-top:12px"></div>
+      <div class="panel" style="margin-top:12px"><div class="chart-wrap" style="height:300px"><canvas id="btChart"></canvas></div>
+        <div class="foot-note">Đường liền: giá trị đo thật 2020–2026 · Hình vuông / tam giác: giá trị năm 2026 do mô hình đoán (sau khi học 2020–2025) · Vùng xám: giai đoạn dùng để học.</div></div>
     </section>
 
     <!-- ===== Giới thiệu & hạn chế ===== -->
     <section class="pane about" id="pAbout">
+      <div class="panel about-layer" id="aboutLayer"></div>
       <div class="panel">
         <h4>Dữ liệu và phương pháp</h4>
         <ul>
@@ -458,22 +510,24 @@
           <li><b>Vùng nghiên cứu:</b> gộp TP.HCM cũ, Bình Dương cũ và Bà Rịa - Vũng Tàu cũ theo FAO GAUL 2015 cấp 1.</li>
           <li><b>Lưới 1 km:</b> mỗi ô là trung bình các pixel 30 m hợp lệ bên trong (Earth Engine <code>reduceResolution</code>), không nội suy. <code>coverage</code> = tỉ lệ diện tích ô có dữ liệu.</li>
           <li><b>UTFVI</b> = (LST − LST trung bình năm) / LST trung bình năm; phân 6 mức theo ngưỡng 0 / 0,005 / 0,010 / 0,015 / 0,020 như notebook mục 8.</li>
-          <li><b>Quận/huyện:</b> trung bình toàn bộ pixel 100 m trong ranh giới FAO GAUL 2015 cấp 2 (<code>reduceRegions</code>).</li>
+          <li><b>TVDI</b> (Sandholt và cộng sự, 2002) = (LST − LST<sub>min</sub>) / (LST<sub>max</sub> − LST<sub>min</sub>), với cạnh khô LST<sub>max</sub> và cạnh ướt LST<sub>min</sub> hồi quy tuyến tính theo NDVI từ chính ảnh ghép mỗi năm (phân vị 98% / 2% của LST trong từng khoảng NDVI 0,01). Phân 5 mức theo ngưỡng 0,2 / 0,4 / 0,6 / 0,8; mặt nước (NDVI &lt; 0) không tính (notebook mục 9e).</li>
+          <li><b>Quận/huyện:</b> trung bình toàn bộ pixel 100 m trong ranh giới FAO GAUL 2015 cấp 2 (<code>reduceRegions</code>, notebook mục 9d).</li>
+          <li><b>Lưu trữ:</b> mọi số liệu lấy từ notebook phân tích, lưu trong PostgreSQL/PostGIS và phục vụ qua REST API.</li>
         </ul>
-        <h4>Hạn chế</h4>
+        <h4>Hạn chế chung</h4>
         <ul>
           <li><b>Không có dữ liệu theo tháng:</b> phân tích dùng 1 ảnh ghép mùa khô cho mỗi năm. Mùa mưa nhiều mây nên Landsat rất ít ảnh dùng được.</li>
           <li><b>LST là nhiệt độ bề mặt</b> (mái nhà, mặt đường, tán cây) lúc vệ tinh bay qua (~10h30 sáng), không phải nhiệt độ không khí.</li>
           <li><b>Ô ven biển, mây nhiều</b> có thể chỉ có một phần diện tích có dữ liệu — dùng bộ lọc "≥ 50% diện tích" để ẩn.</li>
-          <li><b>Số ảnh hợp lệ mỗi năm khác nhau nhiều:</b> sau che mây, có năm phần lớn pixel chỉ còn 1–2 ảnh Landsat (xem ô "Điểm mẫu chỉ có 1–2 ảnh hợp lệ" ở tab Bản đồ), nên giá trị năm đó kém ổn định hơn — cần thận trọng khi so sánh từng cặp năm.</li>
+          <li><b>Số ảnh hợp lệ mỗi năm khác nhau nhiều:</b> sau che mây, có năm phần lớn pixel chỉ còn 1–2 ảnh Landsat (xem ô "Độ tin cậy dữ liệu năm này" ở tab Bản đồ), nên giá trị năm đó kém ổn định hơn — cần thận trọng khi so sánh từng cặp năm.</li>
           <li><b>Một vài pixel nóng bất thường</b> (61–68°C) lặp lại hằng năm sát tổ hợp công nghiệp Long Sơn và một khu ở Thủ Đức; nhiều giá trị chỉ dựa trên 1–2 ảnh hợp lệ, chưa kiểm chứng được nguyên nhân.</li>
-          <li><b>Ranh giới quận/huyện GAUL 2015 đã cũ</b> so với địa giới hiện hành, và cấp huyện đã bãi bỏ từ 01/07/2025 — chỉ dùng để so sánh không gian.</li>
+          <li><b>Ranh giới quận/huyện GAUL 2015 đã cũ</b> so với địa giới hiện hành (vd. Quận 2, Quận 9 và Thủ Đức nay thuộc TP Thủ Đức; Tân Thành nay là TX Phú Mỹ), và cấp quận/huyện đã bãi bỏ từ 01/07/2025 — chỉ dùng để so sánh không gian.</li>
+          <li><b>So sánh hai năm</b> (bước 3) trừ trực tiếp giá trị từng ô 1 km của hai ảnh ghép, nên gồm cả khác biệt thời tiết giữa hai mùa khô — không chỉ do thay đổi bề mặt.</li>
           <li><b>Dự báo</b> chỉ là ngoại suy xu hướng từ 7 điểm dữ liệu (R² thấp), không mô hình hoá khí hậu hay quy hoạch.</li>
         </ul>
       </div>
     </section>
 
-  <div class="src-foot">Nguồn: ảnh vệ tinh Landsat 8/9 Collection 2 Level 2 (USGS), xử lý trên Google Earth Engine. Ranh giới quận/huyện: FAO GAUL 2015. Mọi số liệu lấy từ notebook phân tích, lưu trong PostgreSQL/PostGIS.</div>
 </div>
 
 <script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
@@ -489,6 +543,7 @@ const API = {
   utfvi: '/api/utfvi-zones/?year=2026',
   heat: y => `/api/heat-points/?year=${y}`,
   nearest: (lat, lon, y) => `/api/heat-points/nearest/?lat=${lat}&lon=${lon}&year=${y}`,
+  aoi: '/api/map/aoi/',
 };
 // Pixel có số ảnh hợp lệ (n_obs) từ ngưỡng này trở xuống bị đánh dấu "ít quan trắc"
 const LOW_OBS = 2;
@@ -498,7 +553,7 @@ const fmt = (n, d = 1) => (n === null || n === undefined || isNaN(n)) ? '—'
 const fmtS = (n, d = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n), d);
 
 const PROVINCE_VI = { 'Ho Chi Minh City': 'TP.HCM cũ', 'Binh Duong': 'Bình Dương cũ', 'Ba Ria-Vung Tau': 'Bà Rịa - Vũng Tàu cũ' };
-const IDX = { lst: 2, ndvi: 3, ndbi: 4, ndwi: 5 };   // vị trí trong mảng cell
+const IDX = { lst: 2, ndvi: 3, ndbi: 4, ndwi: 5, tvdi: 8 };   // vị trí trong mảng cell (tvdi: notebook mục 9e)
 const COV = 6, DID = 7;
 
 // Thang màu: thấp -> cao. Nhãn 2 đầu theo ý nghĩa vật lý của chỉ số.
@@ -512,6 +567,8 @@ const LAYERS = {
   ndwi: { name: 'Chỉ số nước', short: 'NDWI', unit: '', dp: 2, ends: ['Khô', 'Ẩm / mặt nước'],
           colors: ['#A6611A', '#C9A15A', '#D9C98F', '#9FD3C7', '#5AB4A6', '#35978F', '#01665E'] },
   utfvi: { name: 'Cường độ đảo nhiệt', short: 'UTFVI', unit: '', dp: 3, categorical: true },
+  tvdi: { name: 'Chỉ số khô hạn', short: 'TVDI', unit: '', dp: 2, ends: ['Ẩm', 'Khô hạn'],
+          colors: ['#1A9850', '#66BD63', '#A6D96A', '#FEE08B', '#FDAE61', '#F46D43', '#D73027'] },
 };
 // Ngưỡng UTFVI đúng notebook mục 8; màu lấy từ /api/utfvi-zones/
 const UTFVI_BINS = [0, 0.005, 0.010, 0.015, 0.020];
@@ -525,12 +582,85 @@ const LAYER_HELP = {
   ndvi: '<b>Chỉ số cây xanh (NDVI)</b> từ −1 đến 1: càng gần 1 càng nhiều cây xanh tươi tốt; quanh 0 là đất trống, bê tông; âm thường là mặt nước.',
   ndbi: '<b>Chỉ số bê tông hoá (NDBI)</b>: càng cao càng nhiều nhà cửa, mái tôn, đường nhựa. Lớn hơn 0 thường là khu đô thị, khu công nghiệp.',
   ndwi: '<b>Chỉ số nước / độ ẩm (NDWI)</b>: càng cao càng ẩm hoặc có mặt nước (sông, hồ, ao); thấp là bề mặt khô.',
+  tvdi: '<b>Chỉ số khô hạn (TVDI)</b> từ 0 đến 1, ghép nhiệt độ bề mặt với độ phủ cây xanh: gần 0 là bề mặt ẩm, mát so với lượng cây xanh; gần 1 là khô, nóng (thiếu ẩm). Chỉ so sánh tương đối trong cùng một năm. Mặt nước không tính.',
 };
 
-const state = { layer: 'lst', area: 'all', year: 2026, coverageOnly: false, scale: 'auto', rankSort: 'desc', showPoints: false };
+// Tab "Cách đọc & hạn chế": phần riêng cho chỉ số đang chọn (công thức theo notebook mục 3, 8, 9e)
+// f: công thức (HTML, dùng mfrac()), vars: giải thích ký hiệu, y: ý nghĩa, muc: phân mức [nhãn, khoảng, màu], lu: lưu ý
+const mfrac = (t, m) => `<span class="frac"><span>${t}</span><span>${m}</span></span>`;
+const mv = (s, sub) => `<i>${s}</i>${sub ? `<sub>${sub}</sub>` : ''}`;
+const LAYER_ABOUT = {
+  lst: {
+    f: `${mv('LST')} (°C) = ${mv('ST')}<sub>B10</sub> × 0,00341802 + 149,0 − 273,15`,
+    vars: [`${mv('ST')}<sub>B10</sub>: giá trị số của kênh nhiệt (band 10) trên ảnh Landsat 8/9 Collection 2 Level 2 — đã được USGS hiệu chỉnh khí quyển và độ phát xạ bề mặt`,
+           '0,00341802 và 149,0: hệ số tỉ lệ và độ lệch do USGS công bố, đổi giá trị số sang nhiệt độ Kelvin',
+           '273,15: đổi từ Kelvin sang độ C'],
+    y: 'Nhiệt độ bề mặt phản ánh khả năng hấp thụ và toả nhiệt của lớp phủ mặt đất: mái nhà, mái tôn, đường nhựa nóng hơn nhiều so với cây xanh và mặt nước. Đây là đại lượng nền để xác định cường độ đảo nhiệt (UTFVI) và mức khô hạn (TVDI).',
+    lu: ['LST là nhiệt độ của bề mặt tại thời điểm vệ tinh bay qua (khoảng 10h30 sáng, mùa khô), không phải nhiệt độ không khí đo ở trạm khí tượng.',
+         'Chênh lệch giữa hai năm bao gồm cả ảnh hưởng thời tiết của những ngày có ảnh, không chỉ do thay đổi bề mặt.'] },
+  utfvi: {
+    f: `${mv('UTFVI')} = ${mfrac(`${mv('LST')} − ${mv('LST', 'tb')}`, mv('LST', 'tb'))}`,
+    vars: [`${mv('LST')}: nhiệt độ bề mặt tại điểm (ô) đang xét`,
+           `${mv('LST', 'tb')}: nhiệt độ bề mặt trung bình của toàn vùng nghiên cứu trong cùng năm`],
+    y: 'UTFVI cho biết một nơi nóng hơn hay mát hơn mặt bằng chung của cả vùng bao nhiêu phần trăm. Giá trị dương là nơi nóng hơn trung bình — càng lớn, hiện tượng đảo nhiệt càng mạnh.',
+    muc: () => UTFVI_CLASSES.map((c, i) => [c, ['< 0', '0 – 0,005', '0,005 – 0,010', '0,010 – 0,015', '0,015 – 0,020', '> 0,020'][i], UTFVI_COLORS[i]]),
+    lu: ['Vì so với trung bình của chính năm đó, UTFVI dùng để xác định vùng đảo nhiệt trong từng năm, không dùng để kết luận năm nào nóng hơn năm nào.',
+         'Ngưỡng phân mức áp dụng theo các nghiên cứu trước, chưa được hiệu chỉnh riêng cho khu vực TP.HCM.'] },
+  ndvi: {
+    f: `${mv('NDVI')} = ${mfrac(`${mv('NIR')} − ${mv('Red')}`, `${mv('NIR')} + ${mv('Red')}`)}`,
+    vars: [`${mv('NIR')}: phản xạ kênh cận hồng ngoại (Landsat band 5)`, `${mv('Red')}: phản xạ kênh đỏ (Landsat band 4)`],
+    y: 'Lá cây khoẻ phản xạ mạnh ánh sáng cận hồng ngoại và hấp thụ ánh sáng đỏ, nên nơi càng nhiều cây xanh thì NDVI càng cao. Cây xanh làm mát bề mặt nhờ che bóng và thoát hơi nước, vì vậy NDVI thường tỉ lệ nghịch với nhiệt độ bề mặt.',
+    muc: () => [['Mặt nước', '< 0', '#8C510A'], ['Đất trống, bê tông', '0 – 0,2', '#DFC27D'], ['Thực vật thưa', '0,2 – 0,4', '#7FBC41'], ['Thực vật dày', '> 0,4', '#1B5E20']],
+    mucNote: 'Khoảng giá trị mang tính tham khảo, dùng để đọc bản đồ.',
+    lu: ['Ảnh chụp mùa khô: ruộng lúa, hoa màu có thể đã thu hoạch nên NDVI thấp hơn mùa mưa.',
+         'Mỗi ô 1 km là trung bình của nhiều loại bề mặt, nên không thể hiện được từng công viên hay hàng cây nhỏ.'] },
+  ndbi: {
+    f: `${mv('NDBI')} = ${mfrac(`${mv('SWIR1')} − ${mv('NIR')}`, `${mv('SWIR1')} + ${mv('NIR')}`)}`,
+    vars: [`${mv('SWIR1')}: phản xạ kênh hồng ngoại sóng ngắn 1 (Landsat band 6)`, `${mv('NIR')}: phản xạ kênh cận hồng ngoại (Landsat band 5)`],
+    y: 'Bề mặt xây dựng (bê tông, mái tôn, đường nhựa) phản xạ kênh SWIR1 mạnh hơn kênh NIR nên cho NDBI dương; cây xanh và mặt nước cho giá trị âm. NDBI càng cao, mức độ bê tông hoá càng lớn — đây là yếu tố chính làm tăng nhiệt độ bề mặt đô thị.',
+    lu: ['Đất trống, cát khô và đá cũng phản xạ mạnh ở kênh SWIR1 nên có thể cho NDBI cao dù không phải khu xây dựng.',
+         'Côn Đảo có NDBI cao bất thường qua các năm (0,5–0,7) dù ít nhà cửa, nhiều khả năng do bờ đá và ô ảnh sát biển; không dùng để đánh giá mức bê tông hoá ở đây.'] },
+  ndwi: {
+    f: `${mv('NDWI')} = ${mfrac(`${mv('Green')} − ${mv('NIR')}`, `${mv('Green')} + ${mv('NIR')}`)}`,
+    vars: [`${mv('Green')}: phản xạ kênh lục (Landsat band 3)`, `${mv('NIR')}: phản xạ kênh cận hồng ngoại (Landsat band 5)`, 'Công thức theo McFeeters (1996)'],
+    y: 'Nước hấp thụ gần như toàn bộ ánh sáng cận hồng ngoại nên mặt nước (sông, hồ, kênh rạch) cho NDWI dương; đất khô và thực vật cho giá trị âm. Mặt nước và vùng ẩm thường mát hơn xung quanh, góp phần giảm đảo nhiệt.',
+    lu: ['Chỉ số này nhạy với mặt nước lộ thiên hơn là độ ẩm của đất, nên vùng nhiều cây xanh vẫn có NDWI âm.',
+         'Các ô ven biển dễ thiếu dữ liệu do mây và lẫn điểm ảnh mặt biển.'] },
+  tvdi: {
+    f: `${mv('TVDI')} = ${mfrac(`${mv('LST')} − ${mv('LST', 'min')}`, `${mv('LST', 'max')} − ${mv('LST', 'min')}`)}`,
+    vars: [`${mv('LST')}: nhiệt độ bề mặt tại điểm đang xét`,
+           `${mv('LST', 'max')} = ${mv('a', '1')} + ${mv('b', '1')} × ${mv('NDVI')}: cạnh khô — nhiệt độ cao nhất ứng với mỗi mức NDVI`,
+           `${mv('LST', 'min')} = ${mv('a', '2')} + ${mv('b', '2')} × ${mv('NDVI')}: cạnh ướt — nhiệt độ thấp nhất ứng với mỗi mức NDVI`,
+           'Hệ số a, b xác định bằng hồi quy tuyến tính trên ảnh của từng năm (Sandholt và cộng sự, 2002)'],
+    y: 'TVDI kết hợp nhiệt độ bề mặt với độ phủ thực vật để ước lượng mức khô hạn: với cùng một lượng cây xanh, nơi nào nóng hơn chứng tỏ bề mặt thiếu ẩm hơn. Giá trị từ 0 (ẩm) đến 1 (khô hạn).',
+    muc: () => TVDI_CLASSES.map((c, i) => [c, ['0 – 0,2', '0,2 – 0,4', '0,4 – 0,6', '0,6 – 0,8', '0,8 – 1'][i], ['#1A9850', '#A6D96A', '#FEE08B', '#FDAE61', '#D73027'][i]]),
+    lu: ['TVDI là chỉ số tương đối: cạnh khô và cạnh ướt được xác định lại mỗi năm, nên phù hợp để so sánh nơi khô – nơi ẩm trong cùng năm hơn là so sánh giá trị giữa các năm.',
+         'Mặt nước (NDVI < 0) không được tính; khu đô thị dày đặc có NDVI rất thấp nằm ngoài khoảng hồi quy nên kết quả kém chắc chắn hơn.'] },
+};
+function renderAbout(L_) {
+  const a = LAYER_ABOUT[state.layer];
+  const muc = a.muc ? `<h4>Phân mức</h4><div class="muc">${a.muc().map(([c, r, col]) =>
+      `<div><span class="sw" style="background:${col}"></span><b>${c}</b><small>${r}</small></div>`).join('')}</div>${a.mucNote ? `<p class="note">${a.mucNote}</p>` : ''}` : '';
+  document.getElementById('aboutLayer').innerHTML = `<span class="tag">Chỉ số đang chọn</span><h3>${L_.name} (${L_.short})</h3>
+    <h4>Công thức tính</h4><div class="formula">${a.f}</div>
+    <p class="where">Trong đó:</p><ul>${a.vars.map(s => `<li>${s}</li>`).join('')}</ul>
+    <h4>Ý nghĩa</h4><p class="para">${a.y}</p>${muc}
+    <h4>Lưu ý khi diễn giải</h4><ul>${a.lu.map(s => `<li>${s}</li>`).join('')}</ul>`;
+}
+
+const state = { layer: 'lst', area: 'all', year: 2026, cmp: null, coverageOnly: false, scale: 'auto', rankSort: 'desc', showPoints: false };
 let heatCache = {}, pointsLayer, pickLayer, utfviHistCache = {};
 let yearly = [], districts = null, districtById = {}, gridCache = {}, statsCache = {}, historyCache = {};
-let map, cellLayer, districtLayer, highlightLayer, baseDark, baseSat, baseLight, labelsLayer, labelsLight, cellIndex = null;
+let map, cellLayer, districtLayer, highlightLayer, baseDark, baseSat, baseLight, cellIndex = null;
+let aoi = null, maskLayer = null, labelLayer = null, hoverCellLayer = null, hoverCell = null;
+// Chế độ so sánh: chênh lệch từng ô 1 km = giá trị năm đang xem − năm so sánh (lưới cố định qua các năm)
+let deltaOf = new Map();
+const cellKey = c => `${c[0].toFixed(4)}:${c[1].toFixed(4)}`;
+// Thang phân kỳ cho chênh lệch: giữa là màu trung tính (không dùng trắng để vẫn thấy trên nền sáng)
+const DIFF_COLORS = {
+  up_bad:  ['#2166AC', '#67A9CF', '#B9D6E8', '#E7E2D8', '#F4B999', '#E0694B', '#B2182B'],   // tăng = xấu (nóng hơn, nhiều bê tông hơn)
+  up_good: ['#8C510A', '#C9A15A', '#E6D3A6', '#E7E2D8', '#B5DC93', '#6DAE3E', '#1B6E20'],   // tăng = tốt (nhiều cây xanh, ẩm hơn)
+};
 let histChart = null, fcChart = null, btChart = null;
 let currentCells = [], currentRange = [0, 1];
 
@@ -541,6 +671,9 @@ function rampColor(colors, t) {
   const a = hexToRgb(colors[i]), b = hexToRgb(colors[i + 1]);
   return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',')})`;
 }
+// 5 mức TVDI theo ngưỡng 0,2 / 0,4 / 0,6 / 0,8 (notebook mục 9e)
+const TVDI_CLASSES = ['Rất ẩm', 'Ẩm', 'Bình thường', 'Khô', 'Rất khô'];
+function tvdiClass(t) { return TVDI_CLASSES[Math.min(4, Math.floor(t / 0.2))]; }
 function utfviClass(u) { let k = 0; while (k < UTFVI_BINS.length && u >= UTFVI_BINS[k]) k++; return k; }
 function percentile(sorted, q) { return sorted.length ? sorted[Math.min(sorted.length - 1, Math.round(q * (sorted.length - 1)))] : null; }
 
@@ -569,8 +702,8 @@ async function getHistory(s) { return historyCache[s] || (historyCache[s] = awai
 
 // ---------------- Khởi động ----------------
 async function boot() {
-  const [y, d, uz] = await Promise.all([getJSON(API.yearly), getJSON(API.districts), getJSON(API.utfvi)]);
-  yearly = y; districts = d;
+  const [y, d, uz, a] = await Promise.all([getJSON(API.yearly), getJSON(API.districts), getJSON(API.utfvi), getJSON(API.aoi).catch(() => null)]);
+  yearly = y; districts = d; aoi = a;
   const uzc = uz.filter(z => z.class_name !== 'Không có dữ liệu');
   if (uzc.length === 6) { UTFVI_CLASSES = uzc.map(z => z.class_name); UTFVI_COLORS = uzc.map(z => z.color_hex); }
   d.features.forEach(f => { districtById[f.properties.id] = f.properties; });
@@ -578,6 +711,10 @@ async function boot() {
   const years = yearly.map(r => r.year);
   const yr = document.getElementById('fYear');
   yr.min = years[0]; yr.max = years[years.length - 1]; yr.value = state.year = years[years.length - 1];
+  // Mở từ trang tổng quan: /ban-do/?year=2023&layer=ndvi
+  const qs = new URLSearchParams(location.search);
+  if (years.includes(+qs.get('year'))) yr.value = state.year = +qs.get('year');
+  if (LAYERS[qs.get('layer')]) { state.layer = qs.get('layer'); document.getElementById('fLayer').value = state.layer; }
   document.getElementById('fYearTicks').innerHTML = years.map(v => `<span>${String(v).slice(2)}</span>`).join('');
 
   // Khu vực: toàn vùng -> tỉnh cũ -> quận/huyện
@@ -607,11 +744,33 @@ function buildMap() {
     { attribution: 'Tiles &copy; Esri', maxZoom: 16 });
   baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     { attribution: 'Tiles &copy; Esri, Maxar', maxZoom: 18 });
-  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
-  labelsLight = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    { pane: 'labels', maxZoom: 16 }).addTo(map);
-  labelsLayer = L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    { pane: 'labels', maxZoom: 16 });
+  // Lớp nhãn của Esri là tên không dấu và đè lên ô dữ liệu -> bỏ, tự vẽ nhãn tiếng Việt từ bảng District
+  [['mask', 350], ['outline', 430], ['hoverCell', 440], ['labels', 450]].forEach(([n, z]) => {
+    map.createPane(n); map.getPane(n).style.zIndex = z; map.getPane(n).style.pointerEvents = 'none';
+  });
+  // Làm mờ phần ngoài vùng nghiên cứu để mắt tập trung vào dữ liệu
+  if (aoi) {
+    const holes = (aoi.geometry.type === 'Polygon' ? [aoi.geometry.coordinates] : aoi.geometry.coordinates)
+      .map(poly => poly[0].map(([x, y]) => [y, x]));
+    maskLayer = L.polygon([[[85, -180], [85, 180], [-85, 180], [-85, -180]], ...holes],
+      { pane: 'mask', renderer: L.svg({ pane: 'mask' }), interactive: false, stroke: false, fillColor: '#EEF2F6', fillOpacity: 0.62 }).addTo(map);
+    L.geoJSON(aoi, { pane: 'outline', renderer: L.svg({ pane: 'outline' }), interactive: false,
+      style: { color: '#13253A', weight: 1.6, opacity: 0.8, fill: false } }).addTo(map);
+  }
+  hoverCellLayer = L.layerGroup().addTo(map);
+  labelLayer = L.layerGroup().addTo(map);
+  const zl = () => {
+    const el = map.getContainer();
+    el.className = el.className.replace(/\bzl-\d+\b/g, '').trim() + ` zl-${Math.max(8, Math.min(12, map.getZoom()))}`;
+  };
+  map.on('zoomend', zl); zl();
+
+  // Toàn màn hình: chỉ phóng khung bản đồ, có chú giải thu nhỏ đi kèm
+  const box = document.querySelector('.map-box');
+  document.getElementById('btnFull').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else box.requestFullscreen && box.requestFullscreen();
+  });
+  document.addEventListener('fullscreenchange', () => setTimeout(() => map.invalidateSize(), 80));
 
   cellLayer = L.layerGroup().addTo(map);
   districtLayer = L.geoJSON(districts, { interactive: false, style: { color: 'rgba(34,48,43,0.45)', weight: 0.7, fill: false } }).addTo(map);
@@ -623,11 +782,19 @@ function buildMap() {
   map.on('mousemove', e => {
     const c = findCell(e.latlng);
     hoverDistrict(c ? c[DID] : null);
-    if (!c) { hover.style.display = 'none'; return; }
+    outlineCell(c);
+    if (!c) return hoverIdle();
+    hover.classList.remove('idle');
     hover.style.display = 'block';
     hover.innerHTML = cellHtml(c, false);
   });
-  map.on('mouseout', () => { hover.style.display = 'none'; hoverDistrict(null); });
+  // Khi không trỏ vào ô nào: hiện gợi ý thao tác thay cho khung "Cách dùng bản đồ"
+  const hoverIdle = () => {
+    hover.classList.add('idle'); hover.style.display = 'block';
+    hover.innerHTML = 'Rê chuột lên ô để xem số liệu · bấm để xem chi tiết · ← → đổi năm';
+  };
+  hoverIdle();
+  map.getContainer().addEventListener('mouseleave', () => { hoverIdle(); hoverDistrict(null); outlineCell(null); });
   map.on('click', e => pickLocation(e.latlng.lat, e.latlng.lng));
   document.getElementById('btnGoto').addEventListener('click', zoomToArea);
 
@@ -644,6 +811,39 @@ function buildMap() {
     pickLocation(lat, lon);
   });
   input.addEventListener('input', () => form.classList.remove('err'));
+}
+
+// Viền ô 1 km dưới con trỏ (lớp SVG riêng để không phải vẽ lại cả nghìn ô trên canvas)
+function outlineCell(c) {
+  if (c === hoverCell) return;
+  hoverCell = c;
+  hoverCellLayer.clearLayers();
+  if (!c) return;
+  const dLat = 500 / 111320, dLon = 500 / (111320 * Math.cos(c[0] * Math.PI / 180));
+  outlineCell.r = outlineCell.r || L.svg({ pane: 'hoverCell' });
+  L.rectangle([[c[0] - dLat, c[1] - dLon], [c[0] + dLat, c[1] + dLon]],
+    { pane: 'hoverCell', renderer: outlineCell.r, interactive: false, color: '#13253A', weight: 2, fill: false }).addTo(hoverCellLayer);
+}
+
+// Nhãn tỉnh cũ (zoom xa) và quận/huyện (zoom gần), đặt tại ô lưới gần tâm nhất nên luôn nằm trong ranh giới.
+// Quận/huyện nhỏ chỉ hiện khi phóng to hơn để nhãn không chồng lên nhau.
+function buildLabels(cells) {
+  if (!labelLayer || labelLayer.getLayers().length || !cells.length) return;
+  const groups = {};
+  cells.forEach(c => {
+    const d = c[DID] ? districtById[c[DID]] : null;
+    if (!d) return;
+    [`d:${c[DID]}`, `p:${d.province}`].forEach(k => (groups[k] = groups[k] || []).push(c));
+  });
+  Object.entries(groups).forEach(([k, cs]) => {
+    const la = cs.reduce((s, c) => s + c[0], 0) / cs.length, lo = cs.reduce((s, c) => s + c[1], 0) / cs.length;
+    const at = cs.reduce((b, c) => ((c[0] - la) ** 2 + (c[1] - lo) ** 2 < (b[0] - la) ** 2 + (b[1] - lo) ** 2 ? c : b));
+    let cls, text;
+    if (k.startsWith('p:')) { cls = 'prov'; text = PROVINCE_VI[k.slice(2)] || k.slice(2); }
+    else { cls = `d ${cs.length >= 150 ? 'm10' : cs.length >= 40 ? 'm11' : 'm12'}`; text = districtById[k.slice(2)].name_vi; }
+    L.marker([at[0], at[1]], { pane: 'labels', interactive: false, keyboard: false,
+      icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="dlabel ${cls}">${text}</span>` }) }).addTo(labelLayer);
+  });
 }
 
 // Bấm bản đồ / tìm tọa độ: ô 1 km tại vị trí + điểm mẫu pixel thật gần nhất (PostGIS, không nội suy)
@@ -671,7 +871,12 @@ function drawPoints(h) {
   // Điểm mẫu chỉ có LST/NDVI/NDBI -> lớp NDWI/UTFVI tô theo LST với thang 25–45°C
   const key = ['lst', 'ndvi', 'ndbi'].includes(state.layer) ? state.layer : 'lst';
   const col = { lst: 2, ndvi: 3, ndbi: 4 }[key];
-  const [lo, hi] = key === state.layer ? currentRange : [25, 45];
+  // điểm đo luôn tô theo giá trị của chính năm đó (kể cả khi bản đồ đang ở chế độ so sánh 2 năm)
+  let [lo, hi] = key === state.layer && !cmpYear() ? currentRange : [25, 45];
+  if (key !== 'lst' && cmpYear()) {
+    const v = h.points.map(p => p[col]).filter(x => x !== null).sort((a, b) => a - b);
+    [lo, hi] = [percentile(v, 0.02), percentile(v, 0.98)];
+  }
   const renderer = L.canvas({ padding: 0.2 });
   pointsInArea(h).forEach(p => {
     const low = p[5] !== null && p[5] !== undefined && p[5] <= LOW_OBS;
@@ -714,7 +919,7 @@ const SAMPLE_CFG = {
   ndbi: { col: 4, unit: '', dp: 2, name: 'NDBI', thr: 0, thrLabel: 'Điểm đo chủ yếu là công trình (NDBI > 0)', thrMean: 'chủ yếu là nhà cửa, bê tông',
           topLabel: '5% điểm bê tông hoá nhất có NDBI từ', maxLabel: 'Điểm đo bê tông hoá cao nhất' },
 };
-SAMPLE_CFG.utfvi = SAMPLE_CFG.lst; SAMPLE_CFG.ndwi = SAMPLE_CFG.lst;
+SAMPLE_CFG.utfvi = SAMPLE_CFG.lst; SAMPLE_CFG.ndwi = SAMPLE_CFG.lst; SAMPLE_CFG.tvdi = SAMPLE_CFG.lst;
 
 function renderSampleStats(h) {
   const box = document.querySelector('.samples');
@@ -771,7 +976,7 @@ function renderSampleStats(h) {
   // Ghi chú khi ít điểm / chỉ số không có trong điểm đo
   const msgs = [];
   if (n < 30) msgs.push(`⚠ Chỉ có <b>${n} điểm đo</b> rơi vào ${areaLabel(state.area)} — quá ít để kết luận chắc chắn; nên xem thêm trung bình khu vực và các ô 1 km phía trên.`);
-  if (state.layer === 'ndwi') msgs.push('Điểm đo mẫu không có chỉ số NDWI, nên khối này hiển thị theo <b>nhiệt độ</b>.');
+  if (state.layer === 'ndwi' || state.layer === 'tvdi') msgs.push(`Điểm đo mẫu không có chỉ số ${LAYERS[state.layer].short}, nên khối này hiển thị theo <b>nhiệt độ</b>.`);
   if (state.layer === 'utfvi') msgs.push('Khối này hiển thị theo <b>nhiệt độ</b> của điểm đo (UTFVI được tính từ chính nhiệt độ này).');
   note.innerHTML = msgs.map(m => `<div>${m}</div>`).join('');
 }
@@ -782,8 +987,13 @@ function cellHtml(c, full) {
   const lines = [
     `LST <b>${fmt(c[IDX.lst], 1)}°C</b> · UTFVI <b>${fmt(u, 3)}</b> (${UTFVI_CLASSES[utfviClass(u)]})`,
     `NDVI <b>${fmt(c[IDX.ndvi], 2)}</b> · NDBI <b>${fmt(c[IDX.ndbi], 2)}</b> · NDWI <b>${fmt(c[IDX.ndwi], 2)}</b>`,
+    `TVDI <b>${fmt(c[IDX.tvdi], 2)}</b>${c[IDX.tvdi] === null || c[IDX.tvdi] === undefined ? '' : ` (${tvdiClass(c[IDX.tvdi])})`}`,
     `Dữ liệu phủ <b>${fmt(c[COV] * 100, 0)}%</b> diện tích ô`,
   ];
+  if (cmpYear() && deltaOf.has(c)) {
+    const D = diffSpec();
+    lines.unshift(`<span style="color:var(--warm)">So với ${cmpYear()}: <b>${fmtS(deltaOf.get(c), D.dp)}${D.unit}</b> ${LAYERS[state.layer].short}</span>`);
+  }
   const where = d ? `${d.name_vi} · ${PROVINCE_VI[d.province] || d.province}` : 'Ngoài ranh giới quận/huyện GAUL';
   if (!full) return `<div style="color:var(--muted);font-size:10.5px">${where}</div>` + lines.join('<br>');
   return `<div class="pt">Ô 1 km · năm ${state.year}</div><div style="color:var(--muted);font-size:11px;margin-bottom:4px">${where}<br>${c[0].toFixed(4)}, ${c[1].toFixed(4)}</div>` + lines.join('<br>');
@@ -846,14 +1056,26 @@ function bindControls() {
   document.querySelectorAll('input[name=fScale]').forEach(r => r.addEventListener('change', e => { state.scale = e.target.value; render(); }));
   document.querySelectorAll('#fBasemap button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#fBasemap button').forEach(x => x.classList.toggle('active', x === b));
-    [baseLight, baseDark, baseSat, labelsLight, labelsLayer].forEach(l => map.removeLayer(l));
-    const k = b.dataset.b;
-    if (k === 'light') { baseLight.addTo(map); labelsLight.addTo(map); }
-    if (k === 'dark') { baseDark.addTo(map); labelsLayer.addTo(map); }
-    if (k === 'sat') { baseSat.addTo(map); labelsLayer.addTo(map); }
-    // ranh giới quận/huyện đổi màu theo nền để luôn nhìn rõ
-    districtLayer.setStyle({ color: k === 'light' || k === 'none' ? 'rgba(34,48,43,0.45)' : 'rgba(255,255,255,0.45)' });
+    [baseLight, baseDark, baseSat].forEach(l => map.removeLayer(l));
+    const k = b.dataset.b, dark = k === 'dark' || k === 'sat';
+    ({ light: baseLight, dark: baseDark, sat: baseSat })[k]?.addTo(map);
+    // nhãn, ranh giới và lớp làm mờ đổi màu theo nền để luôn nhìn rõ
+    map.getContainer().classList.toggle('map-dark', dark);
+    districtLayer.setStyle({ color: dark ? 'rgba(255,255,255,0.45)' : 'rgba(34,48,43,0.45)' });
+    if (maskLayer) maskLayer.setStyle({ fillColor: dark ? '#0B1220' : '#EEF2F6', fillOpacity: k === 'sat' ? 0.5 : 0.62 });
   }));
+  const cmpSel = document.getElementById('fCmp');
+  cmpSel.innerHTML += yearly.map(r => `<option value="${r.year}">${r.year}</option>`).join('');
+  cmpSel.addEventListener('change', () => { state.cmp = cmpSel.value ? +cmpSel.value : null; render(); });
+  // Phím ← → để đổi năm (bỏ qua khi đang gõ trong ô nhập)
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.closest('input, select, textarea')) return;
+    if (!document.getElementById('pMap').classList.contains('active')) return;
+    const yrs = yearly.map(r => r.year), i = yrs.indexOf(state.year) + (e.key === 'ArrowRight' ? 1 : -1);
+    if (i < 0 || i >= yrs.length) return;
+    e.preventDefault();
+    const yr = document.getElementById('fYear'); yr.value = yrs[i]; yr.dispatchEvent(new Event('change'));
+  });
   document.querySelectorAll('#rankSort button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('#rankSort button').forEach(x => x.classList.toggle('active', x === b));
     state.rankSort = b.dataset.s; renderRanking();
@@ -932,14 +1154,23 @@ async function render() {
   const yrs = yearly.map(r => r.year), yi = yrs.indexOf(state.year);
   document.getElementById('yearTrack').style.width = `${((yi + 1) / yrs.length * 100).toFixed(1)}%`;
   document.getElementById('fYearVal').textContent = state.year;
-  document.querySelectorAll('#yearChips button').forEach(b => b.classList.toggle('active', +b.dataset.y === state.year));
+  const cmp = cmpYear();
+  document.querySelectorAll('#yearChips button').forEach(b => {
+    b.classList.toggle('active', +b.dataset.y === state.year);
+    b.classList.toggle('cmp', +b.dataset.y === cmp);
+  });
+  document.getElementById('fCmp').classList.toggle('on', !!cmp);
   document.querySelectorAll('#layerBtns button').forEach(b => b.classList.toggle('active', b.dataset.l === state.layer));
   document.getElementById('layerHelp').innerHTML = LAYER_HELP[state.layer];
+  renderAbout(L_);
   document.getElementById('k3m').textContent = state.layer === 'lst' || state.layer === 'utfvi'
     ? 'Nghĩa là: phần diện tích nóng hơn hẳn mặt bằng chung của vùng — nơi cần ưu tiên giảm nhiệt.'
+    : state.layer === 'tvdi' ? 'Nghĩa là: phần diện tích thiếu ẩm so với lượng cây xanh — dễ nóng lên và chịu hạn.'
     : 'Nghĩa là: tỉ lệ ô 1 km mà chỉ số này mang giá trị dương (đặc điểm nổi trội).';
   document.getElementById('title').innerHTML = `${L_.name} <span class="acc">(${L_.short})</span>`;
-  document.getElementById('subtitle').textContent = `Năm ${state.year} · mùa khô (01–03) · ${areaLabel(state.area)} · Dữ liệu lịch sử 2020–2026`;
+  document.getElementById('subtitle').textContent = cmp
+    ? `Chênh lệch năm ${state.year} so với ${cmp} · mùa khô (01–03) · ${areaLabel(state.area)}`
+    : `Năm ${state.year} · mùa khô (01–03) · ${areaLabel(state.area)} · Dữ liệu lịch sử 2020–2026`;
 
   let g;
   try { g = await getGrid(state.year); } catch (e) { g = { count: 0, cells: [] }; }
@@ -953,12 +1184,30 @@ async function render() {
   }
 
   const all = g.cells || [];
-  const cells = all.filter(c => (!state.coverageOnly || c[COV] >= 0.5) && inArea(c, state.area) && cellValue(c, state.layer, g.lst_mean_year) !== null);
+  buildLabels(all);
+  let cells = all.filter(c => (!state.coverageOnly || c[COV] >= 0.5) && inArea(c, state.area) && cellValue(c, state.layer, g.lst_mean_year) !== null);
+  deltaOf = new Map();
+  if (cmp) {
+    let gc;
+    try { gc = await getGrid(cmp); } catch (e) { gc = { cells: [] }; }
+    const old = new Map(gc.cells.map(c => [cellKey(c), c]));
+    cells.forEach(c => {
+      const o = old.get(cellKey(c));
+      if (!o || (state.coverageOnly && o[COV] < 0.5)) return;
+      const a = cellValue(c, state.layer, g.lst_mean_year), b = cellValue(o, state.layer, gc.lst_mean_year);
+      if (a !== null && b !== null) deltaOf.set(c, a - b);
+    });
+    cells = cells.filter(c => deltaOf.has(c));
+  }
   currentCells = cells;
   cellIndex = buildIndex(cells);
 
   // Thang màu
-  if (!L_.categorical) {
+  if (cmp) {
+    // đối xứng quanh 0, biên = phân vị 98% của |chênh lệch| để vài ô bất thường không làm nhạt cả bản đồ
+    const m = percentile([...deltaOf.values()].map(Math.abs).sort((a, b) => a - b), 0.98) || 1;
+    currentRange = [-m, m];
+  } else if (!L_.categorical) {
     if (state.scale === 'fixed' && g.range_all) {
       currentRange = g.range_all[state.layer];
     } else {
@@ -981,11 +1230,40 @@ async function render() {
   setTimeout(() => box.classList.remove('busy'), 250);
 }
 
+// Năm so sánh đang bật (bỏ qua nếu trùng năm đang xem)
+function cmpYear() { return state.cmp && state.cmp !== state.year ? state.cmp : null; }
+// Thông tin hiển thị của chế độ chênh lệch theo chỉ số
+function diffSpec() {
+  const good = state.layer === 'ndvi' || state.layer === 'ndwi';
+  return {
+    colors: DIFF_COLORS[good ? 'up_good' : 'up_bad'],
+    dp: state.layer === 'lst' ? 1 : (state.layer === 'utfvi' ? 3 : 2),
+    unit: state.layer === 'lst' ? '°C' : '',
+    ends: {
+      lst: ['Mát đi', 'Nóng lên'], utfvi: ['Bớt nóng so với vùng', 'Nóng hơn so với vùng'],
+      ndvi: ['Mất cây xanh', 'Thêm cây xanh'], ndbi: ['Giảm bê tông', 'Tăng bê tông'], ndwi: ['Khô hơn', 'Ẩm hơn'],
+      tvdi: ['Ẩm hơn', 'Khô hơn'],
+    }[state.layer],
+  };
+}
+
 function colorFor(c, lstMean) {
   const L_ = LAYERS[state.layer];
-  if (L_.categorical) return UTFVI_COLORS[utfviClass(cellValue(c, 'utfvi', lstMean))];
   const [lo, hi] = currentRange;
+  if (cmpYear()) return rampColor(diffSpec().colors, (deltaOf.get(c) - lo) / ((hi - lo) || 1));
+  if (L_.categorical) return UTFVI_COLORS[utfviClass(cellValue(c, 'utfvi', lstMean))];
   return rampColor(L_.colors, (c[IDX[state.layer]] - lo) / ((hi - lo) || 1));
+}
+
+// Biểu đồ cột nhỏ: phân bố giá trị các ô đang hiển thị, mỗi cột tô đúng màu trên bản đồ
+function histSvg(vals, lo, hi, colors) {
+  const B = 28, n = new Array(B).fill(0);
+  vals.forEach(v => { n[Math.max(0, Math.min(B - 1, Math.floor((v - lo) / ((hi - lo) || 1) * B)))]++; });
+  const mx = Math.max(...n) || 1, W = 240 / B;
+  return `<svg class="hist" viewBox="0 0 240 34" preserveAspectRatio="none">${n.map((k, i) => {
+    const h = k ? Math.max(1.5, k / mx * 32) : 0;
+    return `<rect x="${(i * W + 0.6).toFixed(1)}" y="${(34 - h).toFixed(1)}" width="${(W - 1.2).toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${rampColor(colors, (i + 0.5) / B)}"/>`;
+  }).join('')}</svg>`;
 }
 
 function drawCells(cells, lstMean) {
@@ -1010,20 +1288,39 @@ function drawHighlight() {
 
 function renderLegend(g) {
   const L_ = LAYERS[state.layer], el = document.getElementById('legend');
+  const [lo, hi] = currentRange, cmp = cmpYear(), n = currentCells.length;
+  const set = html => { el.innerHTML = html; document.getElementById('miniLegend').innerHTML = html; };
+  if (cmp) {
+    const D = diffSpec(), ds = [...deltaOf.values()];
+    const up = ds.filter(v => v > 0).length, mean = ds.reduce((a, b) => a + b, 0) / (ds.length || 1);
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => fmtS(lo + (hi - lo) * t, D.dp));
+    set(`<div class="t">Chênh lệch ${L_.short} · ${state.year} so với ${cmp}${D.unit ? ` (${D.unit})` : ''}</div>
+      <div class="s"><span>${areaLabel(state.area)} · TB ${fmtS(mean, D.dp)}${D.unit}</span><span class="badge">So sánh 2 năm</span></div>
+      <div class="ticks">${ticks.map(t => `<span>${t}</span>`).join('')}</div>
+      <div class="bar" style="background:linear-gradient(90deg,${D.colors.join(',')})"></div>
+      <div class="ends"><span>◀ ${D.ends[0]}</span><span>${D.ends[1]} ▶</span></div>
+      ${histSvg(ds, lo, hi, D.colors)}
+      <div class="hist-cap">${fmt(up / (ds.length || 1) * 100, 0)}% số ô tăng · ${fmt((ds.length - up) / (ds.length || 1) * 100, 0)}% giảm (${fmt(ds.length, 0)} ô có dữ liệu cả hai năm)</div>
+      <div class="note">Mỗi năm là một ảnh ghép mùa khô riêng nên chênh lệch gồm cả khác biệt thời tiết giữa hai năm${state.layer === 'lst' ? ' — muốn loại bớt ảnh hưởng này, hãy so sánh bằng lớp Đảo nhiệt (UTFVI), vốn đã so với trung bình của chính từng năm' : ''}.</div>`);
+    return;
+  }
   const badge = state.scale === 'fixed' ? 'Cố định 2020–2026' : `Động năm ${state.year}`;
   const head = `<div class="t">${L_.name} (${L_.short})${L_.unit ? ` (${L_.unit})` : ''}</div>
     <div class="s"><span>Năm ${state.year} · ${areaLabel(state.area)}</span>${L_.categorical ? '' : `<span class="badge">${badge}</span>`}</div>`;
   if (L_.categorical) {
-    el.innerHTML = head + `<div class="cats">${UTFVI_CLASSES.map((n, i) => `<span><i style="background:${UTFVI_COLORS[i]}"></i>${n}</span>`).join('')}</div>
-      <div class="note">UTFVI = (LST − ${fmt(g.lst_mean_year, 2)}) / ${fmt(g.lst_mean_year, 2)} · ngưỡng như notebook mục 8.</div>`;
+    const k = new Array(UTFVI_CLASSES.length).fill(0);
+    currentCells.forEach(c => k[utfviClass(cellValue(c, 'utfvi', g.lst_mean_year))]++);
+    set(head + `<div class="cats">${UTFVI_CLASSES.map((nm, i) => `<span><i style="background:${UTFVI_COLORS[i]}"></i>${nm}<b>${fmt(k[i] / (n || 1) * 100, 0)}%</b></span>`).join('')}</div>
+      <div class="note">Tỉ lệ = phần số ô 1 km đang hiển thị. UTFVI = (LST − ${fmt(g.lst_mean_year, 2)}) / ${fmt(g.lst_mean_year, 2)} · ngưỡng như notebook mục 8.</div>`);
     return;
   }
-  const [lo, hi] = currentRange;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => fmt(lo + (hi - lo) * t, L_.dp));
-  el.innerHTML = head + `<div class="ticks">${ticks.map(t => `<span>${t}</span>`).join('')}</div>
+  set(head + `<div class="ticks">${ticks.map(t => `<span>${t}</span>`).join('')}</div>
     <div class="bar" style="background:linear-gradient(90deg,${L_.colors.join(',')})"></div>
     <div class="ends"><span>◀ ${L_.ends[0]}</span><span>${L_.ends[1]} ▶</span></div>
-    <div class="note">Hai đầu thang = phân vị 2% và 98%; ô ngoài khoảng tô màu ở đầu mút.</div>`;
+    ${histSvg(currentCells.map(c => c[IDX[state.layer]]), lo, hi, L_.colors)}
+    <div class="hist-cap">Phân bố ${fmt(n, 0)} ô 1 km đang hiển thị theo thang màu</div>
+    <div class="note">Hai đầu thang = phân vị 2% và 98%; ô ngoài khoảng tô màu ở đầu mút.</div>`);
 }
 
 // Chuỗi theo năm của khu vực đang chọn (nguồn chuẩn cho giá trị trung bình)
@@ -1045,6 +1342,7 @@ async function renderStats(g, cells, all) {
     chips.push(`<span class="chip">Trung bình: <b>${fmt(cur[key], dp)}${unit}</b></span>`);
     if (prev) chips.push(`<span class="chip">So với ${prev.year}: <b>${fmtS(cur[key] - prev[key], dp)}${unit}</b> (${cur[key] >= prev[key] ? 'tăng' : 'giảm'})</span>`);
   }
+  if (cmpYear()) chips.unshift(`<span class="chip cmp">⇄ Đang so sánh với ${cmpYear()}</span>`);
   document.getElementById('chips').innerHTML = chips.join('');
   const cellsAll = all.filter(c => inArea(c, state.area));
   document.getElementById('bannerTags').innerHTML = [
@@ -1075,6 +1373,9 @@ async function renderStats(g, cells, all) {
     const n = cells.filter(c => utfviClass(cellValue(c, 'utfvi', g.lst_mean_year)) === 5).length;
     k3k = 'Diện tích đảo nhiệt mức "Nghiêm trọng"'; share = n / (cells.length || 1);
     k3d = `${fmt(n, 0)} ô 1 km nóng hơn trung bình vùng trên 2% (LST > ${fmt(g.lst_mean_year * 1.02, 1)}°C)`;
+  } else if (state.layer === 'tvdi') {
+    const n = vals.filter(v => v >= 0.6).length; share = n / (vals.length || 1);
+    k3k = 'Tỉ lệ ô khô / rất khô (TVDI ≥ 0,6)'; k3d = `${fmt(n, 0)} ô 1 km`;
   } else {
     const n = vals.filter(v => v > 0).length; share = n / (vals.length || 1);
     k3k = { ndvi: 'Tỉ lệ ô có thực vật (NDVI > 0)', ndbi: 'Tỉ lệ ô chủ yếu xây dựng (NDBI > 0)', ndwi: 'Tỉ lệ ô có mặt nước (NDWI > 0)' }[state.layer];
@@ -1156,7 +1457,7 @@ async function renderHistory() {
   const data = {
     labels: s.map(r => r.year),
     datasets: [{ label: `${L_.short} trung bình${L_.unit ? ` (${L_.unit})` : ''}`, data: s.map(r => r[key]),
-      borderColor: key === 'lst' ? '#F5A623' : '#0F766E', backgroundColor: 'rgba(56,189,248,0.08)', tension: 0.3, borderWidth: 2.5,
+      borderColor: key === 'lst' ? '#F5A623' : '#0F766E', backgroundColor: key === 'lst' ? 'rgba(245,166,35,0.10)' : 'rgba(15,118,110,0.08)', tension: 0, borderWidth: 2.5,   // nối thẳng: không vẽ giá trị không có thật giữa 2 năm
       pointRadius: s.map(r => r.year === state.year ? 7 : 4), pointBackgroundColor: key === 'lst' ? '#F5A623' : '#0F766E', fill: true }],
   };
   const opts = { responsive: true, maintainAspectRatio: false,
@@ -1166,8 +1467,8 @@ async function renderHistory() {
   if (histChart) { histChart.data = data; histChart.update(); }
   else histChart = new Chart(document.getElementById('histChart'), { type: 'line', data, options: opts });
   const dp = key === 'lst' ? 2 : 3;
-  document.getElementById('histTable').innerHTML = `<thead><tr><th>Năm</th><th>LST (°C)</th><th>NDVI</th><th>NDBI</th><th>NDWI</th></tr></thead><tbody>` +
-    s.map(r => `<tr${r.year === state.year ? ' style="background:rgba(56,189,248,.08)"' : ''}><td>${r.year}</td><td>${fmt(r.lst, 2)}</td><td>${fmt(r.ndvi, 3)}</td><td>${fmt(r.ndbi, 3)}</td><td>${fmt(r.ndwi, 3)}</td></tr>`).join('') + '</tbody>';
+  document.getElementById('histTable').innerHTML = `<thead><tr><th>Năm</th><th>LST (°C)</th><th>NDVI</th><th>NDBI</th><th>NDWI</th><th>TVDI</th></tr></thead><tbody>` +
+    s.map(r => `<tr${r.year === state.year ? ' style="background:rgba(56,189,248,.08)"' : ''}><td>${r.year}</td><td>${fmt(r.lst, 2)}</td><td>${fmt(r.ndvi, 3)}</td><td>${fmt(r.ndbi, 3)}</td><td>${fmt(r.ndwi, 3)}</td><td>${fmt(r.tvdi, 3)}</td></tr>`).join('') + '</tbody>';
 }
 
 // ---------------- Dự báo + kiểm định (theo chỉ số + khu vực, notebook mục 11c) ----------------
@@ -1178,7 +1479,7 @@ const FC_NAME = { lst: 'Nhiệt độ bề mặt (LST)', ndvi: 'Cây xanh (NDVI)
 
 // Phạm vi có dự báo: toàn vùng hoặc 1 quận/huyện; chỉ số: LST/NDVI/NDBI/NDWI (UTFVI là chỉ số tương đối theo năm -> dùng LST)
 function fcTarget() {
-  const index = state.layer === 'utfvi' ? 'lst' : state.layer;
+  const index = state.layer === 'utfvi' || state.layer === 'tvdi' ? 'lst' : state.layer;
   const scope = state.area.startsWith('district:') ? state.area : 'all';
   return { index, scope };
 }
@@ -1191,6 +1492,7 @@ async function loadForecast() {
 
   // Ghi chú khi lựa chọn không có dự báo riêng
   const notes = [];
+  if (state.layer === 'tvdi') notes.push('TVDI tính theo cạnh khô / cạnh ướt riêng của từng năm (giá trị tương đối trong năm), nên không ngoại suy theo chuỗi năm — hiển thị dự báo <b>nhiệt độ bề mặt</b>.');
   if (state.layer === 'utfvi') notes.push('UTFVI là chỉ số so với trung bình của chính từng năm nên không dự báo trực tiếp — hiển thị dự báo <b>nhiệt độ bề mặt</b>.');
   if (state.area.startsWith('province:')) notes.push(`Chưa có dự báo riêng cho cấp tỉnh — hiển thị <b>toàn vùng</b>. Chọn một quận/huyện để xem dự báo của quận/huyện đó.`);
   if (scope !== 'all') notes.push('Dự báo cho một quận/huyện dựa trên 7 giá trị trung bình năm của riêng quận đó, nên kém chắc chắn hơn dự báo toàn vùng — hãy xem sai số kiểm định 2026.');
@@ -1203,6 +1505,7 @@ async function loadForecast() {
   if (!f.available) {
     document.getElementById('fcCards').innerHTML = '<div class="note">Chưa có kết quả dự báo cho lựa chọn này (notebook mục 11c).</div>';
     document.getElementById('btCards').innerHTML = '';
+    document.getElementById('btVerdict').innerHTML = document.getElementById('btScopeNote').innerHTML = '';
     fcChartCfg = btChartCfg = null;
     return;
   }
@@ -1222,17 +1525,39 @@ async function loadForecast() {
     <div class="kpi"><div class="k">Mô hình đa thức bậc 2 · R² = ${fmt(f.r2_poly, 3)}</div><div class="v num">${fmt(rN.poly, dp)}${u}</div><div class="d">Dự báo năm ${rN.year} · ${f.forecast.map(r => `${r.year}: ${fmt(r.poly, dp)}`).join(' · ')}</div></div>`;
 
   const bt = f.backtest, act = bt.actual_2026;
-  const card = (label, pred) => `<div class="kpi"><div class="k">${label} · huấn luyện 2020–2025</div>
-      <div class="v num">${fmtS(pred - act, dp)}${u}</div>
-      <div class="d">Dự báo 2026: <b class="num">${fmt(pred, dp)}${unit}</b> · Quan trắc thật: <b class="num">${fmt(act, dp)}${unit}</b> · Sai số tuyệt đối ${fmt(Math.abs(pred - act), dp)}${unit}</div></div>`;
+  document.getElementById('btScopeNote').innerHTML = notes.map(n => `<div>${n.replace('hiển thị dự báo', 'kiểm tra theo')}</div>`).join('');
+  const errL = act === null ? null : Math.abs(bt.pred_linear - act), errP = act === null ? null : Math.abs(bt.pred_poly - act);
+  const bestL = errL !== null && errL <= errP;
+  const pct = e => index === 'lst' ? ` (${fmt(e / act * 100, 1)}%)` : '';   // % chỉ có nghĩa với LST; NDVI/NDBI/NDWI gần 0
+  const card = (label, pred, best) => {
+    const d = pred - act;
+    return `<div class="kpi${best ? ' best' : ''}"><div class="k">${label}${best ? '<span class="badge good">✓ Sát thực tế hơn</span>' : ''}</div>
+      <div class="v num">${fmt(Math.abs(d), dp)}${u}<span class="badge dir">${d < 0 ? 'đoán thấp hơn thực tế' : d > 0 ? 'đoán cao hơn thực tế' : 'đúng bằng thực tế'}</span></div>
+      <div class="d">${index === 'lst' ? `Sai lệch ${fmt(Math.abs(d) / act * 100, 1)}% · ` : ''}Mô hình đoán 2026: <b class="num">${fmt(pred, dp)}${unit}</b> · Đo thật 2026: <b class="num">${fmt(act, dp)}${unit}</b></div></div>`;
+  };
   document.getElementById('btCards').innerHTML = act === null ? '<div class="note">Không có giá trị quan trắc năm 2026 để kiểm định.</div>'
-    : card('Mô hình tuyến tính', bt.pred_linear) + card('Mô hình đa thức bậc 2', bt.pred_poly);
-  btChartCfg = act === null ? null : { type: 'bar',
-    data: { labels: ['Quan trắc thật', 'Mô hình tuyến tính', 'Mô hình đa thức bậc 2'],
-            datasets: [{ label: `${name} 2026`, data: [act, bt.pred_linear, bt.pred_poly],
-                         backgroundColor: ['rgba(34,48,43,0.75)', 'rgba(15,118,110,0.75)', 'rgba(245,166,35,0.8)'], borderRadius: 5, maxBarThickness: 70 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
-      scales: { x: { grid: { display: false }, ticks: { color: '#5C6762' } }, y: { beginAtZero: false, grid: { color: 'rgba(34,48,43,0.08)' }, ticks: { color: '#5C6762' } } } } };
+    : card('Mô hình tuyến tính', bt.pred_linear, bestL) + card('Mô hình đa thức bậc 2', bt.pred_poly, !bestL);
+  document.getElementById('btVerdict').innerHTML = act === null ? '' :
+    `<b>Kết luận:</b> mô hình <b>${bestL ? 'tuyến tính' : 'đa thức bậc 2'}</b> đoán năm 2026 sát hơn — lệch ${fmt(bestL ? errL : errP, dp)}${unit}${pct(bestL ? errL : errP)},
+     so với ${fmt(bestL ? errP : errL, dp)}${unit}${pct(bestL ? errP : errL)} của mô hình ${bestL ? 'đa thức bậc 2' : 'tuyến tính'}.
+     Vì vậy khi đọc tab Dự báo nên ưu tiên đường <b>${bestL ? 'tuyến tính' : 'đa thức bậc 2'}</b>. Đây chỉ là kiểm tra trên 1 năm, nên kết luận mang tính tham khảo.`;
+  const obsAll = f.observed.filter(o => o.value !== null), o25 = obsAll.find(o => o.year === 2025);
+  // Tô nền xám giai đoạn 2020–2025 (dữ liệu cho mô hình học)
+  const trainShade = { id: 'trainShade', beforeDatasetsDraw(c) {
+    const { ctx, chartArea: a, scales: { x } } = c, x0 = x.getPixelForValue(2020), x1 = x.getPixelForValue(2025);
+    ctx.save(); ctx.fillStyle = 'rgba(34,48,43,0.05)'; ctx.fillRect(x0, a.top, x1 - x0, a.bottom - a.top);
+    ctx.fillStyle = '#8A968F'; ctx.font = '11px sans-serif'; ctx.fillText('Dữ liệu cho mô hình học (2020–2025)', x0 + 8, a.top + 14); ctx.restore(); } };
+  btChartCfg = act === null || !o25 ? null : { type: 'line', plugins: [trainShade],
+    data: { datasets: [
+      { label: 'Đo thật từ Landsat', data: obsAll.map(o => ({ x: o.year, y: o.value })), borderColor: '#22302B', backgroundColor: '#22302B', borderWidth: 2.5,
+        pointRadius: obsAll.map(o => o.year === 2026 ? 7 : 4) },
+      // chỉ vẽ điểm dự đoán (không nối từ 2025: mô hình hồi quy trên cả chuỗi 2020–2025, không xuất phát từ giá trị 2025)
+      { label: `Tuyến tính đoán 2026: ${fmt(bt.pred_linear, dp)}${unit}`, data: [{ x: 2026, y: bt.pred_linear }], showLine: false, borderColor: '#0F766E', backgroundColor: '#0F766E', pointRadius: 8, pointStyle: 'rect' },
+      { label: `Đa thức bậc 2 đoán 2026: ${fmt(bt.pred_poly, dp)}${unit}`, data: [{ x: 2026, y: bt.pred_poly }], showLine: false, borderColor: '#F5A623', backgroundColor: '#F5A623', pointRadius: 9, pointStyle: 'triangle' },
+    ] },
+    options: { ...opts, scales: { ...opts.scales, x: { ...opts.scales.x, min: 2020, max: 2026 },
+      y: { ...opts.scales.y, grace: '8%' } }, layout: { padding: { right: 16, left: 6 } },
+      datasets: { line: { clip: false } } } };
   // nếu tab đang mở thì vẽ lại ngay
   const active = document.querySelector('.pane.active');
   if (active) ensurePaneCharts(active.id);
@@ -1250,18 +1575,20 @@ function ensurePaneCharts(pane) {
 function exportCSV() {
   const g = gridCache[state.year];
   if (!g || !currentCells.length) return;
-  const head = ['nam', 'lat', 'lon', 'LST_C', 'NDVI', 'NDBI', 'NDWI', 'UTFVI', 'muc_UTFVI', 'ti_le_du_lieu', 'quan_huyen_GAUL2015', 'tinh_cu'];
+  const cmp = cmpYear();
+  const head = ['nam', 'lat', 'lon', 'LST_C', 'NDVI', 'NDBI', 'NDWI', 'UTFVI', 'muc_UTFVI', 'TVDI', 'ti_le_du_lieu', 'quan_huyen_GAUL2015', 'tinh_cu',
+    ...(cmp ? [`chenh_lech_${LAYERS[state.layer].short}_so_voi_${cmp}`] : [])];
   const esc = v => (v === null || v === undefined) ? '' : (typeof v === 'string' && /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const lines = currentCells.map(c => {
     const d = c[DID] ? districtById[c[DID]] : null, u = cellValue(c, 'utfvi', g.lst_mean_year);
-    return [state.year, c[0].toFixed(6), c[1].toFixed(6), c[2], c[3], c[4], c[5], u, UTFVI_CLASSES[utfviClass(u)], c[COV],
-            d ? d.name_vi : '', d ? (PROVINCE_VI[d.province] || d.province) : ''].map(esc).join(',');
+    return [state.year, c[0].toFixed(6), c[1].toFixed(6), c[2], c[3], c[4], c[5], u, UTFVI_CLASSES[utfviClass(u)], c[IDX.tvdi], c[COV],
+            d ? d.name_vi : '', d ? (PROVINCE_VI[d.province] || d.province) : '', ...(cmp ? [deltaOf.get(c)] : [])].map(esc).join(',');
   });
   const blob = new Blob(['﻿' + head.join(',') + '\n' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   const slug = state.area === 'all' ? 'toan_vung' : areaLabel(state.area).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w]+/g, '_');
   a.href = URL.createObjectURL(blob);
-  a.download = `luoi_1km_${state.year}_${slug}.csv`;
+  a.download = `luoi_1km_${state.year}${cmp ? `_so_voi_${cmp}` : ''}_${slug}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
 }

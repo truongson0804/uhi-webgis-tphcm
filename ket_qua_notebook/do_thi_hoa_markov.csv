@@ -1,0 +1,12 @@
+year,urban_ratio_percent,is_forecast
+2020,14.04,False
+2021,14.76,False
+2022,15.42,True
+2023,16.03,True
+2024,16.59,True
+2025,17.11,True
+2026,17.59,True
+2027,18.02,True
+2028,18.43,True
+2029,18.8,True
+2030,19.14,True

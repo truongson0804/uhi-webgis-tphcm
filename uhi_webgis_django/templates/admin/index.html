@@ -1,0 +1,121 @@
+{% extends "admin/index.html" %}
+{% load uhi_admin log %}
+{# Trang chủ quản trị dạng bảng điều khiển: chỉ số tổng quan, số bản ghi, chỉ số theo năm, thẻ các bảng dữ liệu, hoạt động gần đây #}
+
+{% block coltype %}colM{% endblock %}
+{% block content_title %}{% endblock %}
+{% block sidebar %}{% endblock %}
+
+{% block content %}
+{% uhi_tom_tat as tt %}
+<style>
+  #content, .dashboard #content { width: auto; max-width: none; padding: 24px 40px 48px; }   /* Django mặc định bóp trang chủ còn 600px */
+  #content-main { float: none; width: 100%; }
+  .uhi { max-width: 1400px; margin: 0 auto; }
+  .uhi-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .uhi-head h1 { margin: 0; font-size: 1.6rem; font-weight: 700; color: #13253A; }
+  .uhi-head p { margin: 4px 0 0; color: #566375; font-size: .9rem; }
+  .uhi-go a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; background: #0D7A70; color: #fff !important; font-weight: 600; font-size: .85rem; margin-left: 6px; }
+  .uhi-go a.alt { background: #13253A; }
+  .uhi-go a:hover { filter: brightness(1.1); text-decoration: none; }
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 18px -10px rgba(16,24,40,.2); border: 1px solid #E5EAF0; }
+  .card h2 { margin: 0; padding: 14px 18px; font-size: .95rem; font-weight: 700; color: #13253A; border-bottom: 1px solid #EEF2F5; background: none; text-transform: none; letter-spacing: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-weight: 400; color: #8A96A6; font-size: .78rem; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .kpi { padding: 16px 18px; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: linear-gradient(90deg, #FDE68A, #F59E0B, #EA580C, #B91C1C); }
+  .kpi .k { color: #566375; font-size: .82rem; }
+  .kpi .v { font-size: 1.9rem; font-weight: 700; color: #13253A; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi .d { color: #8A96A6; font-size: .78rem; margin-top: 4px; }
+  .two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-bottom: 16px; }
+  table.rows { width: 100%; border-collapse: collapse; }
+  table.rows td, table.rows th { padding: 8px 18px; border-bottom: 1px solid #F0F3F6; font-size: .86rem; background: none; }
+  table.rows tr:last-child td { border-bottom: 0; }
+  table.rows th { color: #8A96A6; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; text-align: right; }
+  table.rows th:first-child, table.rows td:first-child { text-align: left; }
+  table.rows td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #13253A; white-space: nowrap; }
+  table.rows tr:hover td { background: #F7FAFC; }
+  .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #FDE68A, #F59E0B, #EA580C); }
+  .tables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .tcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .tcard .t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .tcard .t a { font-weight: 700; color: #13253A; font-size: .92rem; }
+  .tcard .t span { font-variant-numeric: tabular-nums; color: #0D7A70; font-weight: 700; }
+  .tcard p { margin: 0; color: #566375; font-size: .8rem; line-height: 1.5; flex: 1; }
+  .tcard .acts { display: flex; gap: 8px; margin-top: 4px; }
+  .tcard .acts a { font-size: .78rem; padding: 4px 10px; border-radius: 999px; border: 1px solid #D6DEE6; color: #13253A; }
+  .tcard .acts a:hover { border-color: #0D7A70; color: #0D7A70; text-decoration: none; }
+  .sec { margin: 6px 0 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8A96A6; }
+  .log { list-style: none; margin: 0; padding: 6px 18px 12px; }
+  .log li { padding: 7px 0; border-bottom: 1px solid #F0F3F6; font-size: .84rem; }
+  .log li:last-child { border-bottom: 0; }
+  .log small { color: #8A96A6; display: block; }
+  .note { padding: 12px 18px; color: #566375; font-size: .8rem; line-height: 1.6; }
+  @media (max-width: 1100px) { .kpis, .tables { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .kpis, .tables { grid-template-columns: 1fr; } #content { padding: 16px; } }
+</style>
+<div class="uhi">
+  <div class="uhi-head">
+    <div><h1>Bảng điều khiển dữ liệu</h1><p>Dữ liệu WebGIS lưu trong PostgreSQL/PostGIS, nạp từ kết quả notebook Google Earth Engine.</p></div>
+    <div class="uhi-go"><a href="{% url 'dashboard' %}" target="_blank">Trang tổng quan ↗</a><a class="alt" href="{% url 'map' %}" target="_blank">Bản đồ tương tác ↗</a></div>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="k">Tổng số bản ghi</div><div class="v">{{ tt.tong }}</div><div class="d">trong {{ tt.bang|length }} bảng dữ liệu</div></div>
+    <div class="card kpi"><div class="k">Giai đoạn phân tích</div><div class="v">{{ tt.nam }}</div><div class="d">{{ tt.so_nam }} năm, ảnh ghép mùa khô</div></div>
+    <div class="card kpi"><div class="k">Quận/huyện</div><div class="v">{{ tt.so_quan }}</div><div class="d">ranh giới FAO GAUL 2015</div></div>
+    <div class="card kpi"><div class="k">Ô lưới 1 km mỗi năm</div><div class="v">{{ tt.o_moi_nam }}</div><div class="d">phủ toàn vùng nghiên cứu</div></div>
+  </div>
+
+  <div class="two">
+    <div class="card">
+      <h2>Số bản ghi trong từng bảng <small>sắp theo số dòng</small></h2>
+      <table class="rows">
+        {% for b in tt.bang %}
+        <tr><td style="width:36%"><a href="{{ b.url }}">{{ b.ten }}</a></td><td class="n" style="width:12%">{{ b.hien_thi }}</td>
+            <td><div class="bar" style="width:{{ b.ti_le }}%"></div></td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <h2>Chỉ số trung bình theo năm <small>bấm năm để xem chi tiết</small></h2>
+        <table class="rows">
+          <tr><th>Năm</th><th>LST (°C)</th><th>NDVI</th><th>TVDI</th><th>r với NDBI</th></tr>
+          {% for c in tt.chi_so %}
+          <tr><td><a href="{{ c.url }}">{{ c.nam }}</a></td><td class="n">{{ c.lst }}</td><td class="n">{{ c.ndvi }}</td><td class="n">{{ c.tvdi }}</td><td class="n">{{ c.r }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+      <div class="card">
+        <h2>Hoạt động gần đây</h2>
+        {% get_admin_log 5 as admin_log for_user user %}
+        {% if admin_log %}
+        <ul class="log">{% for e in admin_log %}<li>{% if e.is_addition %}Thêm{% elif e.is_change %}Sửa{% else %}Xoá{% endif %}: {{ e.object_repr }}<small>{{ e.content_type.name|capfirst }} · {{ e.action_time|date:"d/m/Y H:i" }}</small></li>{% endfor %}</ul>
+        {% else %}<div class="note">Chưa có thao tác sửa dữ liệu nào trên trang quản trị. Dữ liệu được nạp bằng lệnh <code>python manage.py load_uhi_data</code>; nếu sửa tay tại đây, lần nạp tiếp theo sẽ ghi đè bằng số liệu của notebook.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">Các bảng dữ liệu</div>
+  <div class="tables">
+    {% for b in tt.bang %}
+    <div class="card tcard">
+      <div class="t"><a href="{{ b.url }}">{{ b.ten }}</a><span>{{ b.hien_thi }}</span></div>
+      <p>{{ b.mo_ta }}</p>
+      <div class="acts"><a href="{{ b.url }}">Xem danh sách</a><a href="{{ b.url_them }}">+ Thêm</a></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if perms.auth %}
+  <div class="sec">Tài khoản</div>
+  <div class="tables">
+    <div class="card tcard"><div class="t"><a href="{% url 'admin:auth_user_changelist' %}">Người dùng</a></div><p>Tài khoản đăng nhập trang quản trị</p>
+      <div class="acts"><a href="{% url 'admin:auth_user_changelist' %}">Xem danh sách</a><a href="{% url 'admin:auth_user_add' %}">+ Thêm</a></div></div>
+    <div class="card tcard"><div class="t"><a href="{% url 'admin:auth_group_changelist' %}">Nhóm quyền</a></div><p>Phân quyền theo nhóm người dùng</p>
+      <div class="acts"><a href="{% url 'admin:auth_group_changelist' %}">Xem danh sách</a><a href="{% url 'admin:auth_group_add' %}">+ Thêm</a></div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

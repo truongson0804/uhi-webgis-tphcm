@@ -28,7 +28,9 @@ UNION ALL SELECT 'dashboard_district',             COUNT(*) FROM dashboard_distr
 UNION ALL SELECT 'dashboard_districtyearstat',     COUNT(*) FROM dashboard_districtyearstat
 UNION ALL SELECT 'dashboard_gridcell',             COUNT(*) FROM dashboard_gridcell
 UNION ALL SELECT 'dashboard_lstforecast',          COUNT(*) FROM dashboard_lstforecast
-UNION ALL SELECT 'dashboard_forecastbacktest',     COUNT(*) FROM dashboard_forecastbacktest;
+UNION ALL SELECT 'dashboard_forecastbacktest',     COUNT(*) FROM dashboard_forecastbacktest
+UNION ALL SELECT 'dashboard_forecastseries',       COUNT(*) FROM dashboard_forecastseries
+UNION ALL SELECT 'dashboard_tvdizone',             COUNT(*) FROM dashboard_tvdizone;
 
 
 -- ---------------------------------------------------------------------
@@ -213,3 +215,34 @@ FROM dashboard_forecastbacktest;
 SELECT name_vi, LEFT(ST_AsGeoJSON(boundary, 5), 200) || '...' AS geojson_rut_gon
 FROM dashboard_district
 WHERE name_vi = 'Quận 1';
+
+
+-- ---------------------------------------------------------------------
+-- 17. Chỉ số khô hạn TVDI theo năm: trung bình toàn vùng, cạnh khô / cạnh ướt
+--     và tỉ lệ diện tích khô + rất khô (notebook mục 9e)
+--     Dùng ở: thẻ "TVDI theo năm" trang Tổng quan
+-- ---------------------------------------------------------------------
+SELECT m.year AS nam, ROUND(m.avg_tvdi::numeric, 3) AS tvdi_tb,
+       ROUND(m.tvdi_dry_a::numeric, 2) || ' + (' || ROUND(m.tvdi_dry_b::numeric, 2) || ')·NDVI' AS canh_kho,
+       ROUND(m.tvdi_dry_r2::numeric, 2) AS r2_canh_kho,
+       ROUND((100 * SUM(z.area_km2) FILTER (WHERE z."order" IN (3, 4))
+              / SUM(z.area_km2) FILTER (WHERE z."order" < 5))::numeric, 1) AS pct_kho_va_rat_kho
+FROM dashboard_yearlymetric m
+JOIN dashboard_tvdizone z ON z.year = m.year
+GROUP BY m.year, m.avg_tvdi, m.tvdi_dry_a, m.tvdi_dry_b, m.tvdi_dry_r2
+ORDER BY m.year;
+
+
+-- ---------------------------------------------------------------------
+-- 18. Ô lưới 1 km vừa NÓNG vừa KHÔ năm 2026 (LST ≥ 40°C và TVDI ≥ 0,8),
+--     đếm theo quận/huyện — nơi nên ưu tiên tăng cây xanh, mặt nước
+--     Dùng ở: lớp "Khô hạn TVDI" trang Bản đồ
+-- ---------------------------------------------------------------------
+SELECT d.name_vi, d.province, COUNT(*) AS so_o_nong_kho,
+       ROUND(AVG(g.lst)::numeric, 1) AS lst_tb, ROUND(AVG(g.tvdi)::numeric, 2) AS tvdi_tb
+FROM dashboard_gridcell g
+JOIN dashboard_district d ON d.id = g.district_id
+WHERE g.year = 2026 AND g.lst >= 40 AND g.tvdi >= 0.8
+GROUP BY d.name_vi, d.province
+ORDER BY so_o_nong_kho DESC
+LIMIT 10;

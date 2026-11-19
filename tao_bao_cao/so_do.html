@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><title>Sơ đồ báo cáo</title>
+<style>
+  body { margin:0; background:#fff; font-family:'Times New Roman', serif; }
+  .d { position:relative; background:#fff; margin:0 0 40px; }
+  svg text { font-family:'Times New Roman', serif; fill:#111; paint-order:stroke; stroke:#fff; stroke-width:4px; stroke-linejoin:round; }
+</style></head>
+<body>
+<div class="d" id="d_kientruc"></div>
+<div class="d" id="d_quytrinh"></div>
+<div class="d" id="d_usecase"></div>
+<div class="d" id="d_uc_bando"></div>
+<div class="d" id="d_seq_tracuu"></div>
+<div class="d" id="d_seq_nam"></div>
+<div class="d" id="d_seq_sosanh"></div>
+<div class="d" id="d_hd_nap"></div>
+<div class="d" id="d_sitemap"></div>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+function svg(id, w, h) {
+  const el = document.getElementById(id); el.style.width = w + 'px'; el.style.height = h + 'px';
+  const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', w); s.setAttribute('height', h); s.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  s.innerHTML = `<defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222"/></marker>
+    <marker id="aro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#222" stroke-width="1.3"/></marker>
+  </defs>`;
+  el.appendChild(s); return s;
+}
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function add(s, html) { s.insertAdjacentHTML('beforeend', html); }
+// Hộp chữ nhật: tiêu đề đậm + các dòng
+function box(s, x, y, w, h, title, lines = [], fill = '#fff', opt = {}) {
+  const r = opt.r ?? 6, fs = opt.fs ?? 17;
+  add(s, `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="#222" stroke-width="1.5" ${opt.dash ? 'stroke-dasharray="6 4"' : ''}/>`);
+  const n = (title ? 1 : 0) + lines.length, lh = fs * 1.25;
+  let ty = y + h / 2 - (n - 1) * lh / 2 + fs * 0.35;
+  if (opt.top) ty = y + 24;
+  if (title) { add(s, `<text x="${x + w / 2}" y="${ty}" text-anchor="middle" font-size="${fs + 1}" font-weight="700">${esc(title)}</text>`); ty += lh; }
+  lines.forEach(l => { add(s, `<text x="${x + w / 2}" y="${ty}" text-anchor="middle" font-size="${fs - 1}">${esc(l)}</text>`); ty += lh; });
+}
+function arrow(s, pts, label, opt = {}) {
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
+  add(s, `<path d="${d}" fill="none" stroke="#222" stroke-width="${opt.w ?? 1.6}" ${opt.dash ? 'stroke-dasharray="7 5"' : ''} marker-end="url(#${opt.open ? 'aro' : 'ar'})"/>`);
+  if (label) {
+    const [a, b] = [pts[opt.seg ?? 0], pts[(opt.seg ?? 0) + 1]];
+    const lx = (a[0] + b[0]) / 2 + (opt.dx ?? 0), ly = (a[1] + b[1]) / 2 + (opt.dy ?? -7);
+    add(s, `<text x="${lx}" y="${ly}" text-anchor="${opt.anchor ?? 'middle'}" font-size="${opt.fs ?? 15}" ${opt.it ? 'font-style="italic"' : ''}>${esc(label)}</text>`);
+  }
+}
+function text(s, x, y, t, opt = {}) {
+  add(s, `<text x="${x}" y="${y}" text-anchor="${opt.anchor ?? 'middle'}" font-size="${opt.fs ?? 16}" ${opt.b ? 'font-weight="700"' : ''} ${opt.it ? 'font-style="italic"' : ''}>${esc(t)}</text>`);
+}
+function actor(s, x, y, name) {
+  add(s, `<g stroke="#222" stroke-width="1.8" fill="none"><circle cx="${x}" cy="${y}" r="13"/><line x1="${x}" y1="${y + 13}" x2="${x}" y2="${y + 52}"/>
+    <line x1="${x - 24}" y1="${y + 26}" x2="${x + 24}" y2="${y + 26}"/><line x1="${x}" y1="${y + 52}" x2="${x - 20}" y2="${y + 82}"/><line x1="${x}" y1="${y + 52}" x2="${x + 20}" y2="${y + 82}"/></g>`);
+  name.split('\n').forEach((t, i) => text(s, x, y + 104 + i * 19, t, { b: true, fs: 16 }));
+}
+function uc(s, x, y, w, h, t) {
+  add(s, `<ellipse cx="${x}" cy="${y}" rx="${w / 2}" ry="${h / 2}" fill="#fff" stroke="#222" stroke-width="1.5"/>`);
+  const ls = t.split('\n'); ls.forEach((l, i) => text(s, x, y + 5 + (i - (ls.length - 1) / 2) * 18, l, { fs: 15.5 }));
+}
+const line = (s, x1, y1, x2, y2) => add(s, `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#222" stroke-width="1.4"/>`);
+
+// ===================== 1. Kiến trúc hệ thống =====================
+{
+  const s = svg('d_kientruc', 1240, 640);
+  add(s, `<rect x="10" y="10" width="420" height="620" rx="10" fill="#F4F6F8" stroke="#888" stroke-dasharray="6 4"/>`);
+  text(s, 220, 40, 'KHỐI XỬ LÝ DỮ LIỆU (chạy định kỳ)', { b: true, fs: 17 });
+  add(s, `<rect x="455" y="10" width="775" height="620" rx="10" fill="#F4F6F8" stroke="#888" stroke-dasharray="6 4"/>`);
+  text(s, 842, 40, 'ỨNG DỤNG WEBGIS (3 lớp)', { b: true, fs: 17 });
+  box(s, 40, 65, 360, 120, 'Google Earth Engine', ['Landsat 8/9 Collection 2 Level 2', 'FAO GAUL 2015, ESA WorldCover', 'Xử lý ảnh trên máy chủ Google'], '#E8F0FB');
+  box(s, 40, 240, 360, 140, 'Notebook Python (Jupyter)', ['earthengine-api, geemap', 'Pandas, NumPy, Scikit-learn', 'Matplotlib', 'UHI_TPHCM_2020_2026.ipynb'], '#fff');
+  box(s, 40, 440, 360, 150, 'Tệp kết quả', ['CSV: chỉ số theo năm, quận/huyện,', 'dự báo, UTFVI, TVDI, Markov', 'GeoJSON / JSON: điểm mẫu, lưới 1 km', 'PNG: ảnh bản đồ 6 lớp × 7 năm'], '#FFF8E6');
+  arrow(s, [[220, 240], [220, 185]], 'gọi API, nhận thống kê', { dx: 10, anchor: 'start', dy: 4, fs: 14.5 });
+  arrow(s, [[220, 380], [220, 440]], 'xuất tệp', { dx: 10, anchor: 'start', dy: 4 });
+  // web
+  box(s, 490, 440, 330, 150, 'Lớp dữ liệu', ['PostgreSQL 18 + PostGIS 3.6', '12 bảng, 4 cột hình học', 'chỉ mục không gian GIST'], '#E9F6EF');
+  box(s, 490, 240, 330, 140, 'Lớp xử lý', ['Django 5.2 + GeoDjango', 'Django REST Framework', 'REST API trả JSON / GeoJSON', 'Lệnh nạp dữ liệu load_uhi_data'], '#fff');
+  box(s, 930, 240, 290, 140, 'Lớp giao diện (trình duyệt)', ['HTML, CSS, JavaScript', 'Leaflet 1.9.4: bản đồ', 'Chart.js 4.4.4: biểu đồ', 'Trang tổng quan + trang bản đồ'], '#fff');
+  box(s, 930, 65, 290, 110, 'Người dùng', ['xem, lọc, tra cứu, so sánh,', 'tải số liệu CSV'], '#fff');
+  box(s, 930, 440, 290, 150, 'Dịch vụ nền bản đồ Esri', ['World Light / Dark Gray Base', 'World Imagery (ảnh vệ tinh)', '(tile ngoài, không cần khóa API)'], '#fff', { dash: true });
+  arrow(s, [[400, 515], [490, 515]], 'load_uhi_data', { dy: -8, fs: 14.5 });
+  arrow(s, [[655, 440], [655, 380]], 'ORM / SQL', { dx: 10, anchor: 'start', dy: 4 });
+  arrow(s, [[640, 380], [640, 440]], '', {});
+  arrow(s, [[930, 290], [820, 290]], 'HTTP GET', { dy: -8, fs: 14.5 });
+  arrow(s, [[820, 335], [930, 335]], 'JSON', { dy: 20, fs: 14.5 });
+  arrow(s, [[1075, 175], [1075, 240]], 'thao tác', { dx: 10, anchor: 'start', dy: 4 });
+  arrow(s, [[1075, 440], [1075, 380]], 'ảnh nền (tile)', { dx: 10, anchor: 'start', dy: 4 });
+  arrow(s, [[400, 470], [450, 470], [450, 215], [900, 215], [900, 255], [930, 255]], 'ảnh PNG (tệp tĩnh)', { seg: 2, dy: -8, fs: 14.5 });
+}
+
+// ===================== 2. Quy trình xử lý dữ liệu =====================
+{
+  const s = svg('d_quytrinh', 1100, 1060);
+  const steps = [
+    ['1. Xác định vùng nghiên cứu', 'Gộp 3 tỉnh cũ từ FAO GAUL 2015 cấp 1 (mục 2)'],
+    ['2. Truy vấn ảnh Landsat 8/9', 'Tháng 01–03 mỗi năm 2020–2026, mây toàn cảnh < 20% (mục 4)'],
+    ['3. Tiền xử lý từng ảnh', 'Che mây, viền mây, mây ti, bóng mây (QA_PIXEL); bỏ ST_QA > 5 K; hệ số SR, ST (mục 3)'],
+    ['4. Tính chỉ số trên từng ảnh', 'LST (°C), NDVI, NDBI, NDWI'],
+    ['5. Ghép ảnh trung vị theo năm', 'median() + số ảnh hợp lệ n_obs tại mỗi điểm ảnh'],
+    ['6. Trích xuất thống kê', 'Toàn vùng (reduceRegion 100 m) · quận/huyện (reduceRegions) · lưới 1 km (reduceResolution) · điểm mẫu (sample 2.000)'],
+    ['7. Tính chỉ số dẫn xuất', 'UTFVI (6 mức) · TVDI: hồi quy cạnh khô / cạnh ướt theo NDVI (5 mức)'],
+    ['8. Phân tích và mô phỏng', 'Tương quan Pearson · hồi quy tuyến tính, đa thức bậc 2 + kiểm định ngược 2026 · chuỗi Markov (ESA WorldCover)'],
+    ['9. Xuất kết quả', 'CSV, GeoJSON, JSON, ảnh PNG từng lớp × năm'],
+    ['10. Nạp vào PostGIS và hiển thị', 'load_uhi_data → REST API → trang tổng quan, trang bản đồ'],
+  ];
+  steps.forEach(([t, d], i) => {
+    const y = 20 + i * 104;
+    box(s, 150, y, 800, 74, t, [d], i < 5 ? '#E8F0FB' : i < 8 ? '#fff' : '#E9F6EF', { fs: 16 });
+    if (i < steps.length - 1) arrow(s, [[550, y + 74], [550, y + 104]]);
+  });
+  text(s, 70, 280, 'Google', { b: true, fs: 16 }); text(s, 70, 300, 'Earth Engine', { b: true, fs: 16 });
+  add(s, `<path d="M118 20 L128 20 L128 830 L118 830" fill="none" stroke="#222" stroke-width="1.4"/>`);
+  text(s, 1030, 950, 'WebGIS', { b: true, fs: 16 });
+  add(s, `<path d="M982 852 L972 852 L972 1040 L982 1040" fill="none" stroke="#222" stroke-width="1.4"/>`);
+}
+
+// ===================== 3. Use case tổng quát =====================
+{
+  const s = svg('d_usecase', 1500, 800);
+  add(s, `<rect x="220" y="20" width="1080" height="760" rx="8" fill="none" stroke="#222" stroke-width="1.6"/>`);
+  text(s, 760, 52, 'Hệ thống WebGIS đảo nhiệt đô thị TP.HCM', { b: true, fs: 18 });
+  actor(s, 100, 300, 'Người dùng');
+  actor(s, 1410, 170, 'Người quản trị\ndữ liệu');
+  actor(s, 1410, 520, 'Google\nEarth Engine');
+  const U = [[420, 110, 'Xem tổng quan theo năm'], [420, 200, 'So sánh chỉ số hai năm'], [420, 330, 'Xem bản đồ chỉ số\n(lưới 1 km)'],
+             [420, 470, 'Xếp hạng quận/huyện'], [420, 570, 'Xem diễn biến, dự báo\nvà kiểm định'], [420, 680, 'Tải số liệu CSV']];
+  const E = [[780, 230, 'Lọc theo khu vực'], [780, 330, 'Tra cứu số liệu tại vị trí'], [780, 430, 'Xem thay đổi giữa\nhai năm trên bản đồ']];
+  const A = [[1120, 170, 'Chạy notebook phân tích'], [1120, 330, 'Nạp dữ liệu vào CSDL'], [1120, 490, 'Quản lý dữ liệu\n(trang quản trị Django)']];
+  [...U, ...E, ...A].forEach(([x, y, t]) => uc(s, x, y, 270, 64, t));
+  U.forEach(([x, y]) => line(s, 130, 350, x - 135, y));
+  A.forEach(([x, y]) => line(s, 1380, 220, x + 135, y));
+  line(s, 1380, 570, 1215, 195);
+  // «extend»: mũi tên từ ca mở rộng về ca gốc
+  E.forEach(([x, y]) => {
+    arrow(s, [[x - 135, y], [557, 330 + (y - 330) * 0.15]], '', { dash: true, open: true });
+    text(s, (x - 135 + 557) / 2, (y + 330) / 2 + (y < 330 ? -10 : y > 330 ? 22 : -8), '«extend»', { it: true, fs: 14 });
+  });
+  arrow(s, [[1120, 202], [1120, 298]], '«precedes»', { dash: true, open: true, it: true, fs: 14, dx: 8, anchor: 'start', dy: 5 });
+  text(s, 760, 760, '«extend»: chức năng tuỳ chọn mở rộng «Xem bản đồ chỉ số»; «precedes»: phải chạy notebook (xuất tệp kết quả) trước khi nạp dữ liệu.', { fs: 14, it: true });
+}
+
+// ===================== 4. Use case phân rã: Xem bản đồ chỉ số =====================
+{
+  const s = svg('d_uc_bando', 1140, 620);
+  add(s, `<rect x="210" y="20" width="910" height="580" rx="8" fill="none" stroke="#222" stroke-width="1.6"/>`);
+  text(s, 665, 50, 'Phân rã use case «Xem bản đồ chỉ số» (trang /ban-do/)', { b: true, fs: 18 });
+  actor(s, 100, 230, 'Người dùng');
+  uc(s, 420, 312, 270, 70, 'Xem bản đồ chỉ số\n(lưới 1 km)');
+  const C = [[870, 100, 'Chọn chỉ số\n(LST, UTFVI, NDVI, NDBI, NDWI, TVDI)'], [870, 185, 'Chọn năm / tự chạy\nlần lượt các năm'], [870, 270, 'Chọn khu vực\n(toàn vùng, tỉnh cũ, quận/huyện)'],
+    [870, 355, 'Tra cứu tại vị trí\n(bấm bản đồ / nhập tọa độ)'], [870, 440, 'So sánh với năm khác'], [870, 525, 'Tuỳ chỉnh hiển thị\n(lọc mây, điểm mẫu, nền, thang màu)']];
+  C.forEach(([x, y, t]) => uc(s, x, y, 330, 66, t));
+  line(s, 130, 290, 285, 312);
+  // «include»: từ ca gốc sang ca con; «extend»: từ ca mở rộng về ca gốc
+  C.forEach(([x, y], i) => {
+    const base = [555, 312 + (i - 2.5) * 12], child = [x - 165, y];
+    arrow(s, i < 3 ? [base, child] : [child, base], '', { dash: true, open: true });
+    text(s, base[0] + (child[0] - base[0]) * 0.62, base[1] + (child[1] - base[1]) * 0.62 - 7, i < 3 ? '«include»' : '«extend»', { it: true, fs: 14 });
+  });
+}
+
+// ===================== Sơ đồ tuần tự (hàm chung) =====================
+function seq(id, w, h, parts, msgs, title) {
+  const s = svg(id, w, h), X = {};
+  parts.forEach(([key, name], i) => {
+    const x = 110 + i * ((w - 220) / (parts.length - 1)); X[key] = x;
+    box(s, x - 95, 20, 190, 54, '', name.split('\n'), '#F4F6F8', { fs: 16 });
+    add(s, `<line x1="${x}" y1="74" x2="${x}" y2="${h - 20}" stroke="#555" stroke-width="1.2" stroke-dasharray="6 5"/>`);
+  });
+  let y = 115;
+  msgs.forEach(m => {
+    if (m.note) { add(s, `<rect x="${X[m.at] - 120}" y="${y - 18}" width="240" height="${m.h ?? 30}" fill="#FFF8E6" stroke="#999"/>`); m.note.split('\n').forEach((t, i) => text(s, X[m.at], y + 2 + i * 18, t, { fs: 14, it: true })); y += (m.h ?? 30) + 16; return; }
+    if (m.gap) { y += m.gap; return; }
+    if (m.alt) { add(s, `<rect x="40" y="${y - 22}" width="${w - 80}" height="${m.h}" fill="none" stroke="#777" stroke-dasharray="4 3"/>`); text(s, 50, y - 6, m.alt, { anchor: 'start', fs: 14, b: true }); y += 14; return; }
+    const [a, b] = [X[m.from], X[m.to]];
+    if (a === b) {   // tự gọi
+      add(s, `<path d="M${a} ${y} L${a + 50} ${y} L${a + 50} ${y + 22} L${a + 6} ${y + 22}" fill="none" stroke="#222" stroke-width="1.5" marker-end="url(#ar)"/>`);
+      text(s, a + 58, y + 15, m.t, { anchor: 'start', fs: 14.5 }); y += 50; return;
+    }
+    arrow(s, [[a, y], [b + (b > a ? -2 : 2), y]], m.t, { dash: m.ret, open: m.ret, fs: 14.5, dy: -7 });
+    y += 46;
+  });
+  // chiều cao vừa với nội dung
+  const H = y + 10;
+  s.setAttribute('height', H); s.setAttribute('viewBox', `0 0 ${w} ${H}`); document.getElementById(id).style.height = H + 'px';
+  s.querySelectorAll('line[stroke-dasharray="6 5"]').forEach(l => l.setAttribute('y2', H - 10));
+  return s;
+}
+seq('d_seq_tracuu', 1240, 720,
+  [['u', 'Người dùng'], ['b', 'Trình duyệt\n(map.html, Leaflet)'], ['v', 'Django view\napi_heat_point_nearest'], ['d', 'PostgreSQL\n+ PostGIS']],
+  [ { from: 'u', to: 'b', t: 'Bấm một vị trí / nhập tọa độ' },
+    { from: 'b', to: 'b', t: 'findCell(): tìm ô 1 km chứa vị trí (chỉ mục lưới 0,02°)' },
+    { from: 'b', to: 'b', t: 'Mở popup số liệu ô lưới (LST, UTFVI, NDVI, NDBI, NDWI, TVDI)' },
+    { from: 'b', to: 'v', t: 'GET /api/heat-points/nearest/?lat=&lon=&year=' },
+    { alt: 'alt [lat, lon hợp lệ]', h: 216 },
+    { from: 'v', to: 'd', t: 'ORDER BY Distance(location, điểm) LIMIT 1' },
+    { from: 'd', to: 'v', t: 'Điểm mẫu gần nhất + khoảng cách (m)', ret: true },
+    { from: 'v', to: 'b', t: 'JSON: lst, ndvi, ndbi, n_obs, utfvi, distance_m', ret: true },
+    { note: '[ngược lại] trả HTTP 400\n"Cần tham số lat và lon hợp lệ"', at: 'v', h: 44 },
+    { from: 'b', to: 'u', t: 'Popup: ô 1 km + điểm mẫu gần nhất, đường nối, cảnh báo nếu ít ảnh', ret: true },
+  ]);
+seq('d_seq_nam', 1240, 760,
+  [['u', 'Người dùng'], ['b', 'Trình duyệt\n(map.html)'], ['v', 'Django REST API'], ['d', 'PostgreSQL\n+ PostGIS']],
+  [ { from: 'u', to: 'b', t: 'Chọn năm / chỉ số / khu vực' },
+    { from: 'b', to: 'v', t: 'GET /api/map/grid/?year=Y (nếu chưa có trong bộ nhớ đệm)' },
+    { from: 'v', to: 'd', t: 'SELECT ô lưới năm Y (tâm ô, LST, NDVI, NDBI, NDWI, TVDI, quận/huyện)' },
+    { from: 'd', to: 'v', t: '~6.600 dòng', ret: true },
+    { from: 'v', to: 'b', t: 'JSON cells[], LST trung bình năm, khoảng màu cố định', ret: true },
+    { from: 'b', to: 'b', t: 'Lọc theo khu vực, tính thang màu (phân vị 2–98%), vẽ ô trên canvas' },
+    { from: 'b', to: 'v', t: 'GET district-stats, heat-points, history, forecast-series' },
+    { from: 'v', to: 'd', t: 'Truy vấn thống kê quận/huyện, điểm mẫu, chuỗi năm, dự báo' },
+    { from: 'd', to: 'v', t: 'Kết quả', ret: true },
+    { from: 'v', to: 'b', t: 'JSON', ret: true },
+    { from: 'b', to: 'u', t: 'Bản đồ, chú giải + biểu đồ phân bố, ô thống kê, xếp hạng, dự báo', ret: true },
+  ]);
+
+seq('d_seq_sosanh', 1240, 760,
+  [['u', 'Người dùng'], ['b', 'Trình duyệt\n(map.html)'], ['v', 'Django REST API'], ['d', 'PostgreSQL\n+ PostGIS']],
+  [ { from: 'u', to: 'b', t: 'Chọn năm ở ô "So sánh với" (vd. 2020)' },
+    { alt: 'opt [lưới năm so sánh chưa có trong bộ nhớ đệm]', h: 206 },
+    { from: 'b', to: 'v', t: 'GET /api/map/grid/?year=2020' },
+    { from: 'v', to: 'd', t: 'SELECT ô lưới năm 2020' },
+    { from: 'd', to: 'v', t: '~6.600 dòng', ret: true },
+    { from: 'v', to: 'b', t: 'JSON cells[]', ret: true },
+    { gap: 8 },
+    { from: 'b', to: 'b', t: 'Ghép ô theo tọa độ tâm (khóa vĩ độ:kinh độ, 4 chữ số thập phân)' },
+    { from: 'b', to: 'b', t: 'Chênh lệch = giá trị năm đang xem − năm so sánh; bỏ ô thiếu một trong hai năm' },
+    { from: 'b', to: 'b', t: 'Thang màu phân kỳ đối xứng quanh 0 (biên = phân vị 98% của |chênh lệch|)' },
+    { from: 'b', to: 'u', t: 'Bản đồ chênh lệch, % ô tăng / giảm, chênh lệch trung bình, lưu ý thời tiết', ret: true },
+  ]);
+
+// ===================== Sơ đồ hoạt động: nạp dữ liệu =====================
+{
+  const s = svg('d_hd_nap', 1000, 1150);
+  add(s, `<circle cx="420" cy="30" r="14" fill="#222"/>`);
+  const A = (y, t, h = 50) => { box(s, 220, y, 400, h, '', t.split('\n'), '#fff', { r: 22, fs: 16 }); };
+  const D = (y, t) => { add(s, `<path d="M420 ${y} L540 ${y + 36} L420 ${y + 72} L300 ${y + 36} Z" fill="#fff" stroke="#222" stroke-width="1.5"/>`); text(s, 420, y + 42, t, { fs: 15 }); };
+  arrow(s, [[420, 44], [420, 70]]);
+  A(70, 'Chạy: python manage.py load_uhi_data');
+  arrow(s, [[420, 120], [420, 150]]);
+  A(150, 'Đọc bảng tổng hợp + ranh giới vùng\nTạo/cập nhật Region (diện tích ST_Area)', 62);
+  arrow(s, [[420, 212], [420, 240]]);
+  A(240, 'Nạp YearlyMetric + hệ số r theo năm');
+  arrow(s, [[420, 290], [420, 320]]);
+  A(320, 'Nạp UTFVI, đô thị hoá Markov', 50);
+  arrow(s, [[420, 370], [420, 400]]);
+  A(400, 'Nạp điểm mẫu lst_points_<năm>.geojson');
+  arrow(s, [[420, 450], [420, 480]]);
+  A(480, 'Nạp 38 quận/huyện + thống kê theo năm');
+  arrow(s, [[420, 530], [420, 560]]);
+  A(560, 'Gán quận/huyện cho điểm mẫu (ST_Within)');
+  arrow(s, [[420, 610], [420, 640]]);
+  A(640, 'Nạp lưới 1 km từng năm, gán quận/huyện (ST_Within)', 50);
+  arrow(s, [[420, 690], [420, 720]]);
+  A(720, 'Nạp dự báo, kiểm định, chuỗi dự báo theo chỉ số');
+  arrow(s, [[420, 770], [420, 800]]);
+  D(800, 'Có tệp TVDI?');
+  arrow(s, [[420, 872], [420, 905]], 'có', { dx: 12, anchor: 'start', dy: 4 });
+  A(905, 'Cập nhật TVDI theo năm, mức TVDI,\nquận/huyện; ghép TVDI vào ô lưới theo tọa độ', 66);
+  arrow(s, [[420, 971], [420, 1010]]);
+  arrow(s, [[540, 836], [740, 836], [740, 1035], [622, 1035]], 'không: in cảnh báo, bỏ qua', { dy: -8, fs: 14.5 });
+  A(1010, 'In "Hoàn tất nạp dữ liệu thật vào PostGIS"');
+  arrow(s, [[420, 1060], [420, 1100]]);
+  add(s, `<circle cx="420" cy="1116" r="16" fill="none" stroke="#222" stroke-width="2"/><circle cx="420" cy="1116" r="10" fill="#222"/>`);
+  text(s, 780, 160, 'Mỗi bước: nếu thiếu tệp nguồn →', { fs: 14.5, it: true, anchor: 'start' });
+  text(s, 780, 180, 'in cảnh báo và bỏ qua bước đó,', { fs: 14.5, it: true, anchor: 'start' });
+  text(s, 780, 200, 'không dừng cả lệnh.', { fs: 14.5, it: true, anchor: 'start' });
+}
+
+// ===================== Sơ đồ trang (sitemap) =====================
+{
+  const s = svg('d_sitemap', 1240, 560);
+  box(s, 470, 20, 300, 60, 'WebGIS đảo nhiệt TP.HCM', [], '#F4F6F8');
+  box(s, 120, 140, 360, 60, 'Trang tổng quan  ( / )', [], '#E8F0FB');
+  box(s, 760, 140, 360, 60, 'Trang bản đồ tương tác  ( /ban-do/ )', [], '#E9F6EF');
+  arrow(s, [[560, 80], [300, 140]]); arrow(s, [[680, 80], [940, 140]]);
+  arrow(s, [[480, 170], [760, 170]], 'liên kết kèm ?year=&layer=', { dy: -8, fs: 14.5 });
+  const L = ['KPI năm đang chọn + câu nhận định', 'Xu hướng LST–NDVI, chất lượng dữ liệu', 'So sánh hai năm', 'Bản đồ ảnh 6 lớp, xếp hạng quận/huyện', 'Tương quan (biểu đồ phân tán theo năm)', 'UTFVI, đô thị hoá Markov, TVDI', 'Dự báo + kiểm định, bảng số liệu'];
+  L.forEach((t, i) => { box(s, 140, 230 + i * 40, 320, 32, '', [t], '#fff', { fs: 14.5, r: 4 }); });
+  const R = ['Bản đồ lưới 1 km, thống kê, xếp hạng', 'Diễn biến theo năm', 'Dự báo 2027–2030', 'Kiểm tra dự báo (kiểm định 2026)', 'Cách đọc & hạn chế', 'Tải số liệu CSV'];
+  R.forEach((t, i) => { box(s, 780, 230 + i * 40, 320, 32, '', [t], '#fff', { fs: 14.5, r: 4 }); });
+  text(s, 300, 540, 'các khối xếp theo thứ tự cuộn trang', { fs: 14, it: true });
+  text(s, 940, 490, 'các tab trên thanh tiêu đề', { fs: 14, it: true });
+}
+</script>
+</body></html>
