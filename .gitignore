@@ -22,3 +22,4 @@ _backup/
 
 node_modules/
 tao_bao_cao/
+*.docx
