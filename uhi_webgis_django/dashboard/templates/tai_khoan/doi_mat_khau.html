@@ -1,0 +1,18 @@
+{% extends "tai_khoan/base.html" %}
+{% block title %}Đổi mật khẩu{% endblock %}
+{% block here_tk %}here{% endblock %}
+{% block content %}
+<div class="card hep">
+  <h1>Đổi mật khẩu</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for f in form %}
+      <label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<span class="helptext">{{ f.help_text|safe }}</span>{% endif %}
+      {{ f.errors }}
+    {% endfor %}
+    <button type="submit" class="nut rong">Lưu mật khẩu mới</button>
+  </form>
+  <p class="duoi"><a href="{% url 'tai-khoan' %}">← Quay lại trang cá nhân</a></p>
+</div>
+{% endblock %}

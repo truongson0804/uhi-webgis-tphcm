@@ -16,9 +16,18 @@ Including another URLconf
 """
 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.generic import RedirectView
+
+from dashboard.views_loi import trang_khong_tim_thay
 
 urlpatterns = [
+    # không dùng trang đăng nhập riêng của Django admin: chuyển sang trang đăng nhập chung (giữ ?next=)
+    path("admin/login/", RedirectView.as_view(url="/dang-nhap/", query_string=True), name="admin-login-chung"),
     path("admin/", admin.site.urls),
     path("", include("dashboard.urls")),
+    # đường dẫn lạ → trang 404 phong cách bản đồ (đặt cuối cùng; không chặn /static/ vì runserver phục vụ tĩnh trước)
+    re_path(r"^(?P<duong_dan>.*)$", trang_khong_tim_thay, name="trang-404"),
 ]
+
+handler404 = "dashboard.views_loi.handler404"

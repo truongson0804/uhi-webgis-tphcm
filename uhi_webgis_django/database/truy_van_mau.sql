@@ -30,7 +30,10 @@ UNION ALL SELECT 'dashboard_gridcell',             COUNT(*) FROM dashboard_gridc
 UNION ALL SELECT 'dashboard_lstforecast',          COUNT(*) FROM dashboard_lstforecast
 UNION ALL SELECT 'dashboard_forecastbacktest',     COUNT(*) FROM dashboard_forecastbacktest
 UNION ALL SELECT 'dashboard_forecastseries',       COUNT(*) FROM dashboard_forecastseries
-UNION ALL SELECT 'dashboard_tvdizone',             COUNT(*) FROM dashboard_tvdizone;
+UNION ALL SELECT 'dashboard_tvdizone',             COUNT(*) FROM dashboard_tvdizone
+UNION ALL SELECT 'dashboard_dailyobservation',     COUNT(*) FROM dashboard_dailyobservation
+UNION ALL SELECT 'dashboard_gridsnapshot',         COUNT(*) FROM dashboard_gridsnapshot
+UNION ALL SELECT 'dashboard_updatelog',            COUNT(*) FROM dashboard_updatelog;
 
 
 -- ---------------------------------------------------------------------
@@ -246,3 +249,63 @@ WHERE g.year = 2026 AND g.lst >= 40 AND g.tvdi >= 0.8
 GROUP BY d.name_vi, d.province
 ORDER BY so_o_nong_kho DESC
 LIMIT 10;
+
+
+-- ---------------------------------------------------------------------
+-- 19. Ngày chụp năm 2026 đủ dữ liệu (≥ 30% diện tích) ở TP.HCM cũ, so với
+--     LST trung bình CÙNG THÁNG giai đoạn 2020–2025 (các ngày đủ dữ liệu)
+--     Dùng ở: trang Dữ liệu 2026 (cập nhật thực tế từ Google Earth Engine)
+-- ---------------------------------------------------------------------
+WITH moc AS (
+  SELECT EXTRACT(MONTH FROM date) AS thang, AVG(lst) AS lst_tb_2020_2025, COUNT(*) AS so_ngay
+  FROM dashboard_dailyobservation
+  WHERE region = 'Ho Chi Minh City' AND valid_pct >= 30 AND date < '2026-01-01'
+  GROUP BY 1)
+SELECT o.date AS ngay_chup, ROUND(o.valid_pct::numeric, 1) AS pct_co_du_lieu,
+       ROUND(o.lst::numeric, 2) AS lst_tb, ROUND(m.lst_tb_2020_2025::numeric, 2) AS tb_cung_thang_2020_2025,
+       ROUND((o.lst - m.lst_tb_2020_2025)::numeric, 2) AS chenh_lech
+FROM dashboard_dailyobservation o
+LEFT JOIN moc m ON m.thang = EXTRACT(MONTH FROM o.date)
+WHERE o.region = 'Ho Chi Minh City' AND o.valid_pct >= 30 AND o.date >= '2026-01-01'
+ORDER BY o.date DESC;
+
+
+-- ---------------------------------------------------------------------
+-- 20. Nhật ký 5 lần cập nhật dữ liệu gần nhất (nút bấm / lịch tự động / lệnh)
+-- ---------------------------------------------------------------------
+SELECT started_at, trigger AS nguon, status AS trang_thai, date_from, date_to,
+       n_dates AS so_ngay_co_anh, n_new AS so_ngay_moi
+FROM dashboard_updatelog
+ORDER BY started_at DESC
+LIMIT 5;
+
+
+-- ---------------------------------------------------------------------
+-- 21. LST trung bình các ô 1 km theo THÁNG năm 2026 so với cùng tháng 2020–2025
+--     (lưới ảnh ghép trung vị các cảnh trong tháng — bảng gridsnapshot)
+--     Dùng ở: trang Bản đồ, chế độ "Theo tháng", tab Diễn biến
+-- ---------------------------------------------------------------------
+SELECT t.month AS thang, ROUND(t.lst_mean::numeric, 2) AS lst_2026, t.n_images AS so_canh,
+       ROUND(AVG(g.lst_mean)::numeric, 2) AS tb_cung_thang_2020_2025,
+       ROUND((t.lst_mean - AVG(g.lst_mean))::numeric, 2) AS chenh_lech
+FROM dashboard_gridsnapshot t
+LEFT JOIN dashboard_gridsnapshot g ON g.kind = 'thang' AND g.month = t.month AND g.year BETWEEN 2020 AND 2025
+WHERE t.kind = 'thang' AND t.year = 2026
+GROUP BY t.month, t.lst_mean, t.n_images
+ORDER BY t.month;
+
+
+-- ---------------------------------------------------------------------
+-- 22. Mở mảng JSON ô lưới của một tháng (jsonb_array_elements) và ghép
+--     với bảng quận/huyện: 5 quận/huyện nóng nhất tháng 4/2026
+--     Mỗi phần tử cells = [lat, lon, lst, ndvi, ndbi, ndwi, coverage, district_id]
+-- ---------------------------------------------------------------------
+SELECT d.name_vi, d.province, COUNT(*) AS so_o,
+       ROUND(AVG((c ->> 2)::float)::numeric, 2) AS lst_tb
+FROM dashboard_gridsnapshot s
+CROSS JOIN LATERAL jsonb_array_elements(s.cells) AS c
+JOIN dashboard_district d ON d.id = (c ->> 7)::bigint
+WHERE s.kind = 'thang' AND s.year = 2026 AND s.month = 4 AND c ->> 2 IS NOT NULL
+GROUP BY d.name_vi, d.province
+ORDER BY lst_tb DESC
+LIMIT 5;

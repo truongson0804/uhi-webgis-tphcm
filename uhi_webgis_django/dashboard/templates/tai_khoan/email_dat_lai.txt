@@ -1,0 +1,11 @@
+{% autoescape off %}Xin chào {{ user.get_username }},
+
+Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản này trên WebGIS đảo nhiệt TP.HCM.
+Mở đường link sau để đặt mật khẩu mới (hiệu lực 24 giờ, chỉ dùng được một lần):
+
+{{ protocol }}://{{ domain }}{% url 'dat-lai-mat-khau' uidb64=uid token=token %}
+
+Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu hiện tại vẫn giữ nguyên.
+
+Atlas nhiệt đô thị TP.HCM
+{% endautoescape %}

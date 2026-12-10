@@ -1,0 +1,67 @@
+{% extends "tai_khoan/base.html" %}
+{# Trang lỗi 404 phong cách bản đồ: nền bản đồ thật (Esri) + la bàn + thẻ kính mờ #}
+{% block title %}{% block tieu_de_tab %}Không tìm thấy trang{% endblock %}{% endblock %}
+{% block css %}
+  body { background:#0E1218; }
+  .topbar { position:relative; z-index:5; background:rgba(11,22,38,.72); backdrop-filter:blur(12px); }
+  .wrap { position:relative; z-index:2; max-width:760px; padding-top:7vh; }
+  .loi { position:relative; text-align:center; color:#E8EEF3; padding:44px 40px 36px; border-radius:24px;
+    background:linear-gradient(160deg, rgba(19,37,58,.66), rgba(11,22,38,.82)); backdrop-filter:blur(14px) saturate(1.2); -webkit-backdrop-filter:blur(14px) saturate(1.2);
+    box-shadow:0 30px 90px -30px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.10); overflow:hidden; }
+  .loi::before { content:''; position:absolute; left:0; right:0; top:0; height:3px; background:var(--heat); }
+  /* la bàn */
+  .la-ban { width:92px; height:92px; margin:0 auto 10px; position:relative; border-radius:50%;
+    border:1.5px solid rgba(94,234,212,.45); box-shadow:inset 0 0 0 8px rgba(94,234,212,.06); }
+  .la-ban::before, .la-ban::after { content:''; position:absolute; left:50%; top:50%; background:rgba(94,234,212,.25); }
+  .la-ban::before { width:1px; height:76%; transform:translate(-50%,-50%); }
+  .la-ban::after { height:1px; width:76%; transform:translate(-50%,-50%); }
+  .la-ban .kim { position:absolute; left:50%; top:50%; width:10px; height:70px; margin:-35px 0 0 -5px; z-index:1; animation:do-tim 4s ease-in-out infinite; }
+  .la-ban .kim::before, .la-ban .kim::after { content:''; position:absolute; left:0; border-left:5px solid transparent; border-right:5px solid transparent; }
+  .la-ban .kim::before { top:0; border-bottom:35px solid #EF4444; }
+  .la-ban .kim::after { bottom:0; border-top:35px solid #CBD5E1; }
+  .la-ban span { position:absolute; font-size:10px; font-weight:700; color:#5EEAD4; }
+  .la-ban .n { top:-17px; left:50%; transform:translateX(-50%); } .la-ban .s { bottom:-17px; left:50%; transform:translateX(-50%); }
+  .la-ban .e { right:-14px; top:50%; transform:translateY(-50%); } .la-ban .w { left:-16px; top:50%; transform:translateY(-50%); }
+  @keyframes do-tim { 0%,100% { transform:rotate(-35deg); } 30% { transform:rotate(50deg); } 55% { transform:rotate(-10deg); } 75% { transform:rotate(25deg); } }
+  .so { font-size:104px; line-height:1; font-weight:700; letter-spacing:-.03em; margin:18px 0 4px;
+    background:linear-gradient(90deg,#FDE68A,#F59E0B,#EA580C,#B91C1C); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .nhan { font-size:11.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; color:#5EEAD4; }
+  .loi h1 { font-size:26px; color:#fff; margin:10px 0 8px; }
+  .loi p { color:#C4D0DB; font-size:14.5px; line-height:1.7; margin:0 auto; max-width:520px; }
+  .duong-dan { display:inline-flex; gap:10px; align-items:center; margin:18px 0 0; padding:8px 14px; border-radius:10px; font-size:12.5px;
+    background:rgba(0,0,0,.25); border:1px dashed rgba(148,163,184,.35); color:#9FB0C0; font-family:ui-monospace, Consolas, monospace; max-width:100%; }
+  .duong-dan b { color:#FCA5A5; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hanh-dong { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:26px; }
+  .hanh-dong .nut.phu { background:rgba(255,255,255,.08); color:#E8EEF3; border:1px solid rgba(255,255,255,.18); }
+  .hanh-dong .nut.phu:hover { background:rgba(255,255,255,.14); }
+  .hanh-dong .nut:not(.phu) { background:linear-gradient(135deg,#0D9488,#0D7A70); }
+  .goi-y { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:28px; text-align:left; }
+  .goi-y a { display:block; padding:12px 14px; border-radius:12px; text-decoration:none; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); }
+  .goi-y a:hover { background:rgba(94,234,212,.08); border-color:rgba(94,234,212,.3); }
+  .goi-y b { display:block; font-size:13px; color:#fff; } .goi-y small { font-size:11.5px; color:#9FB0C0; line-height:1.5; }
+  .toa-do { margin-top:22px; font-size:11.5px; color:#7C8DA0; font-family:ui-monospace, Consolas, monospace; letter-spacing:.02em; }
+  @media (max-width:640px) { .wrap { padding-top:24px; } .loi { padding:34px 20px 26px; } .so { font-size:78px; } .loi h1 { font-size:21px; } .goi-y { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion: reduce) { .la-ban .kim { animation:none; transform:rotate(20deg); } }
+{% endblock %}
+{% block content %}
+{% include "tai_khoan/_nen_ban_do.html" %}
+<section class="loi">
+  <div class="la-ban" aria-hidden="true"><i class="kim"></i><span class="n">B</span><span class="s">N</span><span class="e">Đ</span><span class="w">T</span></div>
+  <div class="so">{% block so %}404{% endblock %}</div>
+  <div class="nhan">{% block nhan %}Ngoài vùng bản đồ{% endblock %}</div>
+  <h1>{% block tieu_de %}Không tìm thấy trang bạn cần{% endblock %}</h1>
+  <p>{% block loi_giai %}Địa chỉ này không nằm trong hệ thống WebGIS đảo nhiệt TP.HCM — có thể đường dẫn bị gõ sai, hoặc trang đã được đổi chỗ.{% endblock %}</p>
+  <div class="duong-dan">Đường dẫn: <b>{{ request.path }}</b></div>
+  <div class="hanh-dong">
+    {% block nut_chinh %}<a class="nut" href="{% url 'dashboard' %}">⌂ Về trang Tổng quan</a>{% endblock %}
+    <a class="nut phu" href="{% url 'map' %}">Mở Bản đồ tương tác →</a>
+    <a class="nut phu" href="javascript:history.back()">← Quay lại</a>
+  </div>
+  <div class="goi-y">
+    <a href="{% url 'dashboard' %}"><b>Tổng quan</b><small>Chỉ số nhiệt và đô thị hoá giai đoạn 2020–2025</small></a>
+    <a href="{% url 'map' %}"><b>Bản đồ tương tác</b><small>Lưới 1 km, 6 chỉ số, xem theo năm, tháng, ngày</small></a>
+    <a href="{% url 'du-lieu-2026' %}"><b>Dữ liệu 2026</b><small>Quan trắc cập nhật và tác động khi áp dữ liệu 2026</small></a>
+  </div>
+  <div class="toa-do">{% block ma_loi %}Mã lỗi HTTP 404 · Not Found{% endblock %}</div>
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "tai_khoan/khung_xac_thuc.html" %}
+{% block title %}Đăng ký{% endblock %}
+{% block here_dn %}here{% endblock %}
+{% block form %}
+  <h1>Tạo tài khoản</h1>
+  <p class="lead">Tài khoản người dùng dùng để lưu bản đồ và khu vực quan tâm. Việc cập nhật dữ liệu từ vệ tinh chỉ dành cho quản trị viên.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for f in form %}
+      <label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<span class="helptext">{{ f.help_text|safe }}</span>{% endif %}
+      {{ f.errors }}
+    {% endfor %}
+    <button type="submit" class="nut rong">Đăng ký</button>
+  </form>
+  <p class="duoi">Đã có tài khoản? <a href="{% url 'dang-nhap' %}">Đăng nhập</a></p>
+{% endblock %}

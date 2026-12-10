@@ -14,14 +14,16 @@ from pathlib import Path
 
 BASE = "http://127.0.0.1:8000"
 DATA = Path(__file__).resolve().parent.parent / "dashboard" / "data"
-YEARS = range(2020, 2027)
+YEARS = range(2020, 2027)        # mọi năm có trong CSDL
+YEARS_GOC = list(range(2020, 2026))   # giai đoạn phân tích chính (mặc định khi chưa bật "Áp dữ liệu 2026")
 results = []
 
 
-def get(path):
+def get(path, ap2026=False):
     t = time.perf_counter()
+    req = urllib.request.Request(BASE + path, headers={"Cookie": "ap2026=1"} if ap2026 else {})
     try:
-        with urllib.request.urlopen(BASE + path, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=30) as r:
             body = r.read()
             status = r.status
     except urllib.error.HTTPError as e:
@@ -52,8 +54,9 @@ def yearly():
     with open(DATA / "bang_tong_hop_UHI_TPHCM_2020_2026.csv", encoding="utf-8-sig") as f:
         ref = {int(r["year"]): float(r["LST"]) for r in csv.DictReader(f)}
     diff = max(abs(x["avg_lst"] - ref[x["year"]]) for x in d)
-    return s == 200 and len(d) == 7 and diff < 1e-6, f"{len(d)} năm, lệch LST lớn nhất so với CSV notebook = {diff:.1e}"
-case("TC03", "Chỉ số trung bình theo năm khớp file notebook", "7 năm, LST trùng file CSV", yearly)
+    nam = [x["year"] for x in d]
+    return s == 200 and nam == YEARS_GOC and diff < 1e-6, f"{len(d)} năm ({nam[0]}–{nam[-1]}), lệch LST lớn nhất so với CSV notebook = {diff:.1e}"
+case("TC03", "Chỉ số theo năm (mặc định 2020–2025) khớp notebook", "6 năm 2020–2025, LST trùng file CSV", yearly)
 
 def grid_all():
     counts = []
@@ -88,8 +91,8 @@ case("TC07", "Diện tích UTFVI năm 2026 khớp file notebook", "7 dòng, trù
 def tvdi_zones():
     s, d, _ = get("/api/tvdi-zones/")
     years = sorted({z["year"] for z in d})
-    return s == 200 and len(d) == 42 and years == list(YEARS), f"{len(d)} dòng, {len(years)} năm"
-case("TC08", "Diện tích các mức TVDI", "42 dòng (7 năm × 6 mức)", tvdi_zones)
+    return s == 200 and len(d) == 36 and years == YEARS_GOC, f"{len(d)} dòng, {len(years)} năm"
+case("TC08", "Diện tích các mức TVDI (2020–2025)", "36 dòng (6 năm × 6 mức)", tvdi_zones)
 
 def nearest():
     s, d, ms = get("/api/heat-points/nearest/?lat=10.776&lon=106.700&year=2026")
@@ -100,18 +103,20 @@ def history():
     out = []
     for scope in ["all", "province:Binh Duong", "district:9"]:
         s, d, _ = get("/api/map/history/?scope=" + urllib.request.quote(scope))
-        if s != 200 or len(d["series"]) != 7:
+        if s != 200 or [r["year"] for r in d["series"]] != YEARS_GOC:
             return False, f"{scope}: HTTP {s}"
         out.append(scope.split(":")[0])
-    return True, "toàn vùng, tỉnh, quận/huyện đều đủ 7 năm"
-case("TC10", "Chuỗi 2020–2026 theo phạm vi", "3 phạm vi × 7 năm", history)
+    return True, "toàn vùng, tỉnh, quận/huyện đều đủ 6 năm 2020–2025"
+case("TC10", "Chuỗi 2020–2025 theo phạm vi", "3 phạm vi × 6 năm", history)
 
 def forecast():
     s, d, _ = get("/api/map/forecast/")
     ten = {"tuyen_tinh": "tuyến tính", "da_thuc_bac_2": "đa thức bậc 2"}
     bt = {ten.get(b["model"], b["model"]): b["error"] for b in d["backtest"]}
-    return s == 200 and len(d["forecast"]) == 4 and len(bt) == 2, f"4 năm dự báo; sai số kiểm định: " + ", ".join(f"{k} {v:+.2f}°C".replace(".", ",") for k, v in bt.items())
-case("TC11", "Dự báo 2027–2030 và kiểm định 2026", "4 năm + 2 mô hình", forecast)
+    nam = [f["year"] for f in d["forecast"]]
+    return (s == 200 and nam == list(range(2026, 2031)) and len(bt) == 2 and d["backtest"][0]["year"] == 2025,
+            f"dự báo {nam[0]}–{nam[-1]}; kiểm định năm 2025: " + ", ".join(f"{k} {v:+.2f}°C".replace(".", ",") for k, v in bt.items()))
+case("TC11", "Dự báo 2026–2030 (học 2020–2025), kiểm định 2025", "5 năm + 2 mô hình", forecast)
 
 def fseries():
     n = 0
@@ -121,12 +126,91 @@ def fseries():
     return n == 4, f"{n}/4 chỉ số có dự báo toàn vùng"
 case("TC12", "Dự báo theo từng chỉ số", "4/4 chỉ số", fseries)
 
+# ---- Nhóm 2b: bật "Áp dữ liệu 2026" và trang Dữ liệu 2026 ----
+def ap2026():
+    s, d, _ = get("/api/yearly-metrics/", ap2026=True)
+    s2, f, _ = get("/api/map/forecast/", ap2026=True)
+    with open(DATA / "du_bao_lst.csv", encoding="utf-8-sig") as fh:
+        ref = {int(r["year"]): float(r["lst_linear"]) for r in csv.DictReader(fh)}
+    with open(DATA / "kiem_dinh_2026.csv", encoding="utf-8-sig") as fh:
+        bt_ref = {r["model"]: float(r["pred_2026"]) for r in csv.DictReader(fh)}
+    lech = max(abs(x["lst_linear"] - ref[x["year"]]) for x in f["forecast"])
+    lech = max(lech, max(abs(b["pred"] - bt_ref[b["model"]]) for b in f["backtest"]))
+    nam = [x["year"] for x in d]
+    return (s == 200 and s2 == 200 and nam == list(YEARS) and lech < 1e-6 and f["chua_ap_2026"] is not None,
+            f"{len(nam)} năm; dự báo 2027–2030 và kiểm định 2026 lệch notebook {lech:.1e}; có kết quả chưa áp 2026 để so sánh")
+case("TC19", "Bật “Áp dữ liệu 2026”: thêm 2026, dự báo trùng notebook", "7 năm, dự báo trùng file notebook", ap2026)
+
+def trang_2026():
+    s1, _, _ = get("/du-lieu-2026/")
+    s2, t, _ = get("/api/2026/tac-dong/")
+    s3, q, _ = get("/api/2026/quan-trac/?region=Ho%20Chi%20Minh%20City")
+    ok = s1 == 200 and s2 == 200 and s3 == 200 and len(t["chi_so"]) >= 5 and len(q["diem"]) > 0
+    return ok, f"tác động: {len(t['chi_so'])} chỉ số, {len(t['quan_huyen'])} quận/huyện; quan trắc 2026: {len(q['diem'])} ngày có ảnh, ảnh mới nhất {q['trang_thai']['ngay_anh_moi_nhat']}"
+case("TC20", "Trang Dữ liệu 2026 (tác động + quan trắc theo ngày)", "HTTP 200, có dữ liệu", trang_2026)
+
+def luoi_thang_ngay():
+    s1, t, _ = get("/api/map/grid/?year=2026&thang=3", ap2026=True)
+    s2, n, _ = get("/api/map/thoi-gian/?year=2026&thang=11")
+    ngay = next((d["ngay"] for d in n["ngay"] if d["da_tinh"]), None)
+    s3, d, _ = get(f"/api/map/grid/?ngay={ngay}") if ngay else (0, {"count": 0}, 0)
+    ok = s1 == 200 and t["count"] > 6000 and t["ky"] == "thang" and s2 == 200 and len(n["ngay"]) > 0 and s3 == 200 and d["count"] > 0
+    return ok, f"tháng 3/2026: {t['count']} ô, {t.get('n_images')} cảnh; tháng 11/2026 có {len(n['ngay'])} ngày chụp; ngày {ngay}: {d['count']} ô"
+case("TC22", "Lưới 1 km theo tháng và theo ngày chụp", "Tháng đủ ô; ngày có ô", luoi_thang_ngay)
+
+def phan_quyen():
+    req = urllib.request.Request(BASE + "/api/2026/cap-nhat/", method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            st, d = r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        st, d = e.code, json.loads(e.read())
+    s2, t, _ = get("/api/map/thoi-gian/?year=2026&thang=11")
+    ok = st == 403 and "quản trị viên" in d.get("detail", "") and s2 == 200 and t["la_admin"] is False and t["cap_nhat_den"]
+    return ok, f"POST cập nhật khi chưa đăng nhập: HTTP {st} ({d.get('detail')}); dữ liệu cập nhật đến {t['cap_nhat_den']}"
+case("TC24", "Người dùng không có quyền cập nhật dữ liệu", "HTTP 403, chỉ quản trị viên", phan_quyen)
+
+def chua_cap_nhat():
+    # Không viết cứng tháng: lấy ngày dữ liệu đã cập nhật đến, rồi kiểm tra
+    #  - tháng sau đó (chưa có lưới) -> 404 kèm thông báo "quản trị viên chưa cập nhật", không tự gọi GEE;
+    #  - tháng chứa ngày đó: nếu tháng chưa trọn thì có ghi chú "mới được cập nhật đến ngày …", nếu đã trọn thì không cần.
+    import calendar, datetime as dt
+    _, t, _ = get("/api/map/thoi-gian/?year=2026&thang=1")
+    den = dt.date.fromisoformat(t["cap_nhat_den"])
+    sau = (den.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
+    s, d, _ = get(f"/api/map/grid/?year={sau.year}&thang={sau.month}")
+    s2, g, _ = get(f"/api/map/grid/?year={den.year}&thang={den.month}")
+    cuoi_thang = dt.date(den.year, den.month, calendar.monthrange(den.year, den.month)[1])
+    tron = den >= min(cuoi_thang, dt.date.today())
+    ghi = g.get("ghi_chu") or ""
+    ok = (s == 404 and "chưa cập nhật" in (d.get("detail") or "") and s2 == 200
+          and (ghi == "" if tron else ghi.startswith("Dữ liệu tháng này mới được quản trị viên cập nhật")))
+    return ok, (f"dữ liệu đến {den:%d/%m/%Y}; tháng {sau.month}/{sau.year}: HTTP {s} ({d.get('detail')}); "
+                f"tháng {den.month}/{den.year}: {'đã trọn tháng, không cần ghi chú' if tron and not ghi else '“' + ghi + '”'}")
+case("TC25", "Thông báo thời gian quản trị viên chưa cập nhật", "Báo rõ, không tự tính GEE", chua_cap_nhat)
+
+def tai_khoan():
+    st = [urllib.request.urlopen(BASE + u, timeout=30).status for u in ("/dang-nhap/", "/dang-ky/")]
+    # trang cá nhân khi chưa đăng nhập -> chuyển tới trang đăng nhập
+    r = urllib.request.urlopen(BASE + "/tai-khoan/", timeout=30)
+    req = urllib.request.Request(BASE + "/api/ban-do-da-luu/", data=b'{"ten":"x","tham_so":"year=2026"}', method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=30); s_luu = 200
+    except urllib.error.HTTPError as e:
+        s_luu = e.code
+    ok = st == [200, 200] and "/dang-nhap/" in r.url and s_luu == 403
+    return ok, f"đăng nhập/đăng ký: {st}; /tai-khoan/ khi chưa đăng nhập → {r.url.replace(BASE, '')}; lưu bản đồ khi chưa đăng nhập: HTTP {s_luu}"
+case("TC26", "Trang tài khoản và bảo vệ chức năng cần đăng nhập", "200; chuyển tới đăng nhập; 403", tai_khoan)
+
 # ---- Nhóm 3: dữ liệu đầu vào sai ----
 for code, path, name in [
     ("TC13", "/api/map/grid/?year=abc", "Năm không phải số"),
     ("TC14", "/api/heat-points/nearest/?lat=x&lon=106.7", "Tọa độ không hợp lệ"),
     ("TC15", "/api/heat-points/nearest/", "Thiếu tham số tọa độ"),
     ("TC16", "/api/map/history/?scope=xyz", "Phạm vi không tồn tại"),
+    ("TC21", "/api/2026/quan-trac/?region=abc", "Khu vực quan trắc không hợp lệ"),
+    ("TC23", "/api/map/grid/?year=2026&thang=13", "Tháng ngoài khoảng 1–12"),
 ]:
     case(code, name, "HTTP 400 kèm thông báo", lambda p=path: (lambda s: (s[0] == 400, f"HTTP {s[0]}: {(s[1] or {}).get('detail', '')}"))(get(p)))
 case("TC17", "Năm chưa có dữ liệu (1999)", "Trả rỗng, không lỗi máy chủ",

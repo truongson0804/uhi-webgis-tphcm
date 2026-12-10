@@ -171,6 +171,8 @@ class DistrictYearStat(models.Model):
         ordering = ["year", "district"]
         unique_together = [("district", "year")]
 
+    def __str__(self):
+        return f"{self.district} – năm {self.year}"
 
 class GridCell(models.Model):
     """Ô lưới 1 km: trung bình các pixel 30 m hợp lệ trong ô (reduceResolution, notebook mục 9d)."""
@@ -190,6 +192,8 @@ class GridCell(models.Model):
         verbose_name_plural = "ô lưới 1 km"
         ordering = ["year", "id"]
 
+    def __str__(self):
+        return f"Ô 1 km ({self.center.y:.4f}; {self.center.x:.4f}) – năm {self.year}"
 
 class LSTForecast(models.Model):
     """Dự báo LST trung bình toàn vùng 2027–2030 (notebook mục 11, xuất ở 11b)."""
@@ -205,6 +209,8 @@ class LSTForecast(models.Model):
         verbose_name_plural = "dự báo LST toàn vùng"
         ordering = ["year"]
 
+    def __str__(self):
+        return f"Dự báo LST năm {self.year}"
 
 class ForecastBacktest(models.Model):
     """Kiểm định ngược: huấn luyện trên 2020–2025, dự báo 2026, so với quan trắc thật (notebook 11b)."""
@@ -219,7 +225,8 @@ class ForecastBacktest(models.Model):
         verbose_name = "kiểm định ngược năm 2026"
         verbose_name_plural = "kiểm định ngược năm 2026"
 
-
+    def __str__(self):
+        return f"Kiểm định ngược – {self.model}"
 
 class ForecastSeries(models.Model):
     """Dự báo 2027–2030 + kiểm định 2026 cho một chỉ số ở một phạm vi (notebook mục 11c).
@@ -243,3 +250,124 @@ class ForecastSeries(models.Model):
         verbose_name = "dự báo theo chỉ số và khu vực"
         verbose_name_plural = "dự báo theo chỉ số và khu vực"
         unique_together = [("scope", "index")]
+
+    def __str__(self):
+        return f"Dự báo {self.index} – {self.scope_name}"
+
+class DailyObservation(models.Model):
+    """Quan trắc theo từng ngày có ảnh Landsat 8/9 (cập nhật tự động từ Google Earth Engine).
+
+    Mỗi dòng = một ngày chụp × một khu vực ('all' = toàn vùng, hoặc ADM1_NAME của tỉnh cũ).
+    Ảnh các cảnh cùng ngày được ghép (mosaic) sau khi che mây đúng như notebook mục 3;
+    giá trị là trung bình các pixel 100 m còn dữ liệu, kèm tỉ lệ diện tích có dữ liệu.
+    """
+
+    date = models.DateField(verbose_name="ngày chụp")
+    region = models.CharField(verbose_name="khu vực", max_length=40, help_text="'all' hoặc ADM1_NAME của tỉnh cũ")
+    lst = models.FloatField(verbose_name="LST TB (°C)", null=True)
+    lst_p90 = models.FloatField(verbose_name="LST phân vị 90 (°C)", null=True)
+    ndvi = models.FloatField(verbose_name="NDVI TB", null=True)
+    ndbi = models.FloatField(verbose_name="NDBI TB", null=True)
+    ndwi = models.FloatField(verbose_name="NDWI TB", null=True)
+    valid_pct = models.FloatField(verbose_name="% diện tích có dữ liệu", help_text="Tỉ lệ pixel còn lại sau khi che mây (0–100)")
+    cloud_cover = models.FloatField(verbose_name="mây TB các cảnh (%)", null=True)
+    scenes = models.JSONField(verbose_name="mã cảnh Landsat", default=list)
+    fetched_at = models.DateTimeField(verbose_name="lần lấy dữ liệu", auto_now=True)
+
+    class Meta:
+        verbose_name = "quan trắc theo ngày"
+        verbose_name_plural = "quan trắc theo ngày"
+        ordering = ["date", "region"]
+        unique_together = [("date", "region")]
+
+    def __str__(self):
+        return f"{self.date} · {PROVINCE_VI.get(self.region, 'Toàn vùng')}"
+
+
+class UpdateLog(models.Model):
+    """Nhật ký mỗi lần cập nhật dữ liệu từ Google Earth Engine (bấm nút hoặc theo lịch)."""
+
+    started_at = models.DateTimeField(verbose_name="bắt đầu", auto_now_add=True)
+    finished_at = models.DateTimeField(verbose_name="kết thúc", null=True, blank=True)
+    trigger = models.CharField(verbose_name="nguồn kích hoạt", max_length=20, help_text="nut / lich / lenh")
+    date_from = models.DateField(verbose_name="từ ngày")
+    date_to = models.DateField(verbose_name="đến ngày")
+    status = models.CharField(verbose_name="trạng thái", max_length=20, default="dang_chay", help_text="dang_chay / xong / loi")
+    n_dates = models.IntegerField(verbose_name="số ngày có ảnh", default=0)
+    n_new = models.IntegerField(verbose_name="số ngày mới", default=0)
+    message = models.TextField(verbose_name="ghi chú", blank=True)
+    chi_tiet = models.JSONField(verbose_name="chi tiết", default=dict, blank=True,
+                                help_text="{ngay: [từng ngày chụp: trạng thái mới / cập nhật lại / không đổi, chỉ số], luoi: [lưới 1 km đã tính]}")
+
+    class Meta:
+        verbose_name = "nhật ký cập nhật dữ liệu"
+        verbose_name_plural = "nhật ký cập nhật dữ liệu"
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        from django.utils import timezone
+        tt = {"xong": "hoàn tất", "loi": "lỗi", "dang_chay": "đang chạy"}.get(self.status, self.status)
+        return f"Cập nhật lúc {timezone.localtime(self.started_at):%H:%M %d/%m/%Y} · {tt}"
+
+
+class GridSnapshot(models.Model):
+    """Lưới ô 1 km của một THÁNG (ảnh ghép trung vị các cảnh trong tháng) hoặc một NGÀY chụp (ghép các cảnh cùng ngày).
+
+    Tính bằng Google Earth Engine đúng cách notebook mục 9d (reduceResolution trung bình pixel 30 m -> ô 1 km,
+    UTM 48N), trên cùng lưới ô của GridCell. cells: [[lat, lon, lst, ndvi, ndbi, ndwi, coverage, district_id], ...]
+    """
+
+    kind = models.CharField(verbose_name="loại", max_length=10, help_text="thang / ngay")
+    year = models.IntegerField(verbose_name="năm")
+    month = models.IntegerField(verbose_name="tháng")
+    date = models.DateField(verbose_name="ngày chụp", null=True, blank=True)
+    cells = models.JSONField(verbose_name="ô lưới", default=list)
+    n_images = models.IntegerField(verbose_name="số cảnh Landsat", default=0)
+    lst_mean = models.FloatField(verbose_name="LST TB các ô (°C)", null=True)
+    valid_pct = models.FloatField(verbose_name="% ô có dữ liệu", default=0)
+    created_at = models.DateTimeField(verbose_name="lúc tính", auto_now=True)
+
+    class Meta:
+        verbose_name = "lưới 1 km theo tháng/ngày"
+        verbose_name_plural = "lưới 1 km theo tháng/ngày"
+        ordering = ["year", "month", "date"]
+        # NULLS NOT DISTINCT: lưới tháng (date trống) cũng không được trùng (PostgreSQL ≥ 15)
+        constraints = [models.UniqueConstraint(fields=["kind", "year", "month", "date"], nulls_distinct=False,
+                                               name="gridsnapshot_mot_ky_mot_dong")]
+
+    def __str__(self):
+        return f"{self.date:%d/%m/%Y}" if self.date else f"Tháng {self.month}/{self.year}"
+
+
+class UserProfile(models.Model):
+    """Hồ sơ người dùng (tài khoản đăng ký ở /dang-ky/): khu vực quan tâm mở sẵn trên trang bản đồ."""
+
+    user = models.OneToOneField("auth.User", verbose_name="tài khoản", on_delete=models.CASCADE, related_name="ho_so")
+    khu_vuc = models.CharField(verbose_name="khu vực quan tâm", max_length=60, default="all",
+                               help_text="'all', 'province:<ADM1_NAME>' hoặc 'district:<id>'")
+    created_at = models.DateTimeField(verbose_name="ngày tạo", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "hồ sơ người dùng"
+        verbose_name_plural = "hồ sơ người dùng"
+
+    def __str__(self):
+        return self.user.username
+
+
+class SavedMap(models.Model):
+    """Một trạng thái bản đồ người dùng đã lưu (chỉ số, khu vực, thời gian) để mở lại từ trang cá nhân."""
+
+    user = models.ForeignKey("auth.User", verbose_name="tài khoản", on_delete=models.CASCADE, related_name="ban_do_da_luu")
+    ten = models.CharField(verbose_name="tên", max_length=120)
+    tham_so = models.CharField(verbose_name="tham số", max_length=300, help_text="chuỗi truy vấn của /ban-do/, vd. year=2026&layer=lst&thang=4")
+    ap2026 = models.BooleanField(verbose_name="áp dữ liệu 2026", default=False)
+    created_at = models.DateTimeField(verbose_name="ngày lưu", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "bản đồ đã lưu"
+        verbose_name_plural = "bản đồ đã lưu"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user.username}: {self.ten}"

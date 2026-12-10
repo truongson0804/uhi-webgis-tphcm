@@ -104,3 +104,31 @@ USE_TZ = True
 STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+# --- Cập nhật dữ liệu thực tế từ Google Earth Engine (dashboard/cap_nhat.py) ---
+GEE_PROJECT = "wired-tea-470916-u2"
+CAP_NHAT_TU_DONG = False    # True: khi chạy runserver tự kiểm tra ảnh Landsat mới theo lịch (mặc định tắt: quản trị viên tự cập nhật)
+CAP_NHAT_MOI_GIO = 12       # khoảng cách giữa 2 lần tự cập nhật (giờ)
+NGUONG_DU_LIEU_PCT = 30     # ngày có dưới ngưỡng này % diện tích có dữ liệu (mây che) bị coi là kém tin cậy
+
+# --- Tài khoản người dùng (dashboard/views_tai_khoan.py) ---
+LOGIN_URL = "/dang-nhap/"
+LOGIN_REDIRECT_URL = "/tai-khoan/"
+LOGOUT_REDIRECT_URL = "/"
+
+# --- Quên mật khẩu: gửi email chứa đường link đặt lại mật khẩu (dashboard/views_tai_khoan.py) ---
+# Mặc định (chạy trên máy cá nhân, chưa có máy chủ email): nội dung email được in ra cửa sổ chạy runserver.
+# Để gửi email thật qua Gmail: đặt biến môi trường EMAIL_HOST_USER (địa chỉ Gmail) và EMAIL_HOST_PASSWORD
+# (mật khẩu ứng dụng 16 ký tự tạo ở myaccount.google.com/apppasswords) trước khi chạy runserver.
+import os as _os
+if _os.environ.get("EMAIL_HOST_USER"):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = _os.environ.get("EMAIL_HOST", "smtp.gmail.com")
+    EMAIL_PORT = int(_os.environ.get("EMAIL_PORT", "587"))
+    EMAIL_USE_TLS = True
+    EMAIL_HOST_USER = _os.environ["EMAIL_HOST_USER"]
+    EMAIL_HOST_PASSWORD = _os.environ.get("EMAIL_HOST_PASSWORD", "")
+    DEFAULT_FROM_EMAIL = f"Atlas nhiệt đô thị TP.HCM <{EMAIL_HOST_USER}>"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    DEFAULT_FROM_EMAIL = "Atlas nhiệt đô thị TP.HCM <no-reply@localhost>"
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24      # đường link đặt lại mật khẩu có hiệu lực 24 giờ, dùng được một lần

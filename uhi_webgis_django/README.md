@@ -100,6 +100,53 @@ nói rõ trong UI thay vì giả vờ có.
    `tvdi_grid_1km_<năm>.json` (GridCell.tvdi, ghép theo tọa độ tâm ô cùng lưới UTM của mục 9d),
    `maps/tvdi_<năm>.png`. API: `/api/tvdi-zones/`, thêm trường tvdi vào grid/district-stats/history.
    TVDI không dự báo (cạnh khô/ướt khác nhau mỗi năm → giá trị tương đối trong năm).
+12. **Trang “Dữ liệu 2026” (`/du-lieu-2026/`, 19/11/2026)** theo góp ý GVHD: phân tích chính là **2020–2025**,
+   năm 2026 là dữ liệu bổ sung.
+   - **Tác động của 2026** (`/api/2026/tac-dong/`, `views_2026.py`): với mỗi chỉ số (LST, NDVI, NDBI, NDWI, TVDI,
+     r) và diện tích theo mức (UTFVI, TVDI) so sánh trung bình, xu hướng (hệ số góc OLS/năm), dự báo 2030 tuyến
+     tính khi học 2020–2025 và 2020–2026, kiểm định ngược 2026; xếp hạng quận/huyện nóng nhất hai giai đoạn và
+     mức lệch 2026. Tính trực tiếp từ CSDL (khớp notebook: dự báo 2030 học 2020–2026 = 33,82°C, đoán 2026 = 34,87°C).
+   - **Cập nhật thực tế theo ngày** (`dashboard/cap_nhat.py`, model `DailyObservation` + `UpdateLog`, migration 0011):
+     hỏi GEE các cảnh Landsat 8/9 C2 L2, xử lý **giống notebook mục 3**, mosaic các cảnh cùng ngày, tính trung bình
+     pixel 100 m cho toàn vùng và từng tỉnh cũ + % diện tích có dữ liệu. Ngày < `NGUONG_DU_LIEU_PCT` (30%) bị đánh
+     dấu “mây nhiều”. Mốc so sánh = TB cùng tháng 2020–2025 (các ngày đủ dữ liệu). Mỗi lần lấy lại 30 ngày gần nhất
+     (USGS đưa ảnh lên trễ).
+   - Ba cách chạy: nút **“Cập nhật ngay”** (`POST /api/2026/cap-nhat/`, chạy nền, theo dõi `/api/2026/trang-thai/`);
+     **lịch tự động** khi `runserver` đang chạy (`CAP_NHAT_TU_DONG`, mỗi `CAP_NHAT_MOI_GIO` = 12 giờ, `apps.py`);
+     **lệnh** `python manage.py cap_nhat_du_lieu [--tu YYYY-MM-DD --den YYYY-MM-DD]` — dùng với Task Scheduler qua
+     `cap_nhat_hang_ngay.bat`. Cần `earthengine-api` trong venv và đã `earthengine authenticate` trên máy.
+   - **Công tắc “Áp dữ liệu 2026”** trên thanh tiêu đề trang Tổng quan và Bản đồ: mặc định mọi trang chỉ trình bày
+     **2020–2025**; bật thì thêm năm 2026. Lưu bằng cookie `ap2026=1` (hoặc `?ap2026=1`), máy chủ đọc qua
+     `du_bao.nam_cuoi()` và lọc năm ở mọi API (yearly-metrics, history, utfvi/tvdi, grid range, data-quality...).
+     Dự báo + kiểm định ngược tính lại theo giai đoạn đang xem (`du_bao.py`, OLS bậc 1 và bậc 2 — trùng notebook ở cả
+     156 chuỗi khi học 2020–2026): mặc định học 2020–2025, dự báo 2026–2030, kiểm định năm 2025; khi áp 2026 kèm
+     `chua_ap_2026` để hiện “trước → sau”. Kiểm thử: TC03/08/10/11 (mặc định), TC19 (áp 2026), TC20–21 (trang 2026).
+13. **Dữ liệu theo tháng / theo ngày trên trang Bản đồ** (19/11/2026, theo góp ý GVHD): bước 3 có
+   “Mùa khô | Theo tháng | Theo ngày”. Model `GridSnapshot` (migration 0012) lưu lưới 1 km của một tháng (trung vị
+   các cảnh trong tháng) hoặc một ngày chụp (mosaic các cảnh cùng ngày), tính bằng `luoi_thoi_gian.py` đúng cách
+   notebook mục 9d (reduceResolution 30 m → 1 km, UTM 48N, trùng tâm ô GridCell → có quận/huyện). Che mây theo
+   pixel như mục 3 nhưng KHÔNG lọc cảnh CLOUD_COVER < 20% (mùa mưa sẽ không còn cảnh nào).
+   API: `/api/map/grid/?year=&thang=` hoặc `?ngay=` (chưa có → 202, tính nền rồi trang tự tải lại),
+   `/api/map/thoi-gian/?year=&thang=` (ngày có ảnh + % dữ liệu), `/api/map/theo-thang/?scope=` (TB các ô theo tháng).
+   Tính sẵn mọi tháng: `python manage.py tinh_luoi_thang` (~90 giây/tháng). Khi bộ cập nhật thấy ngày chụp mới,
+   lưới tháng đó bị xoá để tính lại. TVDI và điểm đo mẫu chỉ có cho mùa khô; dự báo vẫn theo năm. TC22–23.
+14. **Phân quyền người dùng / quản trị viên** (20/11/2026, `dashboard/quyen.py`): người dùng (không đăng nhập) xem
+   Tổng quan, Bản đồ, Dữ liệu 2026, dùng công tắc “Áp dữ liệu 2026” và chế độ tháng/ngày; chỉ **quản trị viên**
+   (đăng nhập /admin/, is_staff) được cập nhật: `POST /api/2026/cap-nhat/` có `ChiQuanTri` (403 tiếng Việt), nút
+   “Cập nhật ngay” chỉ hiện khi đăng nhập, trang chủ admin có nút “⟳ Cập nhật dữ liệu 2026”. Người dùng KHÔNG kích hoạt
+   tính lưới trên GEE: tháng/ngày chưa có lưới → 404 “Quản trị viên chưa cập nhật dữ liệu …”; tháng đang cập nhật dở có
+   `ghi_chu`; dải “Đang áp dữ liệu 2026” ghi “quản trị viên cập nhật đến ngày …”. Mỗi lần admin cập nhật, máy tính luôn
+   lưới các ngày mới + tháng bị ảnh hưởng. Lịch tự động `CAP_NHAT_TU_DONG` mặc định tắt. Tính sẵn lưới mọi ngày đã có:
+   `python manage.py tinh_luoi_ngay`. Kiểm thử TC24–25.
+15. **Tài khoản người dùng** (20/11/2026, `views_tai_khoan.py`, templates `tai_khoan/`, migration 0014): `/dang-ky/`,
+   `/dang-nhap/`, `/dang-xuat/` (POST), `/tai-khoan/` (trang cá nhân: email, khu vực quan tâm `UserProfile.khu_vuc`
+   mở sẵn trên bản đồ, danh sách `SavedMap`, đổi mật khẩu `/tai-khoan/doi-mat-khau/`). Nút “★ Lưu” trên bản đồ gọi
+   `POST /api/ban-do-da-luu/` (cần đăng nhập, tối đa 50/người), xoá `DELETE /api/ban-do-da-luu/<id>/` (chỉ của mình).
+   Bản đồ đọc thêm `?area=`; `?ap2026=0/1` trên đường dẫn được ghi vào cookie. Khách chưa đăng nhập vẫn xem đầy đủ;
+   tài khoản người dùng KHÔNG có quyền cập nhật dữ liệu (chỉ is_staff). Kiểm thử TC26.
+   **Tách quản trị viên khỏi khu vực người dùng:** tài khoản is_staff bị từ chối ở /dang-nhap/ (phải đăng nhập /admin/),
+   mở /tai-khoan/ thì chuyển về /admin/, không lưu bản đồ (403); thanh tiêu đề chỉ hiện “⚙ Quản trị dữ liệu” khi đang
+   đăng nhập quản trị (người dùng thường không thấy).
 
 ## Môi trường local của người dùng (Windows)
 

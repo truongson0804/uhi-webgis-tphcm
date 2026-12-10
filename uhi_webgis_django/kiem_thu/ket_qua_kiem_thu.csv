@@ -1,19 +1,27 @@
 ﻿ma,ten,mong_doi,thuc_te,ket_qua
-TC01,Mở trang tổng quan,HTTP 200,"HTTP 200, 12 ms",Đạt
-TC02,Mở trang bản đồ tương tác,HTTP 200,"HTTP 200, 16 ms",Đạt
-TC03,Chỉ số trung bình theo năm khớp file notebook,"7 năm, LST trùng file CSV","7 năm, lệch LST lớn nhất so với CSV notebook = 0.0e+00",Đạt
+TC01,Mở trang tổng quan,HTTP 200,"HTTP 200, 66 ms",Đạt
+TC02,Mở trang bản đồ tương tác,HTTP 200,"HTTP 200, 63 ms",Đạt
+TC03,Chỉ số theo năm (mặc định 2020–2025) khớp notebook,"6 năm 2020–2025, LST trùng file CSV","6 năm (2020–2025), lệch LST lớn nhất so với CSV notebook = 0.0e+00",Đạt
 TC04,Lưới 1 km có dữ liệu cho cả 7 năm,7 năm đều có ô lưới,"số ô: 6.638, 6.650, 6.623, 6.652, 6.654, 6.650, 6.654",Đạt
 TC05,Lưới 1 km có chỉ số TVDI hợp lệ,"> 6.000 ô, TVDI ∈ [0, 1]","6.633 ô có TVDI, giá trị trong [0; 1]",Đạt
 TC06,Ranh giới quận/huyện GAUL 2015,38 đơn vị,38 quận/huyện,Đạt
 TC07,Diện tích UTFVI năm 2026 khớp file notebook,"7 dòng, trùng CSV","7 mức, diện tích trùng file utfvi_theo_nam.csv",Đạt
-TC08,Diện tích các mức TVDI,42 dòng (7 năm × 6 mức),"42 dòng, 7 năm",Đạt
-TC09,Tra cứu điểm mẫu gần nhất (PostGIS),Trả về 1 điểm kèm khoảng cách,"điểm cách 1143 m, LST 38.5°C, 143 ms",Đạt
-TC10,Chuỗi 2020–2026 theo phạm vi,3 phạm vi × 7 năm,"toàn vùng, tỉnh, quận/huyện đều đủ 7 năm",Đạt
-TC11,Dự báo 2027–2030 và kiểm định 2026,4 năm + 2 mô hình,"4 năm dự báo; sai số kiểm định: tuyến tính -0,21°C, đa thức bậc 2 -3,07°C",Đạt
+TC08,Diện tích các mức TVDI (2020–2025),36 dòng (6 năm × 6 mức),"36 dòng, 6 năm",Đạt
+TC09,Tra cứu điểm mẫu gần nhất (PostGIS),Trả về 1 điểm kèm khoảng cách,"điểm cách 1143 m, LST 38.5°C, 65 ms",Đạt
+TC10,Chuỗi 2020–2025 theo phạm vi,3 phạm vi × 6 năm,"toàn vùng, tỉnh, quận/huyện đều đủ 6 năm 2020–2025",Đạt
+TC11,"Dự báo 2026–2030 (học 2020–2025), kiểm định 2025",5 năm + 2 mô hình,"dự báo 2026–2030; kiểm định năm 2025: tuyến tính +3,45°C, đa thức bậc 2 +3,49°C",Đạt
 TC12,Dự báo theo từng chỉ số,4/4 chỉ số,4/4 chỉ số có dự báo toàn vùng,Đạt
+TC19,"Bật “Áp dữ liệu 2026”: thêm 2026, dự báo trùng notebook","7 năm, dự báo trùng file notebook",7 năm; dự báo 2027–2030 và kiểm định 2026 lệch notebook 3.2e-09; có kết quả chưa áp 2026 để so sánh,Đạt
+TC20,Trang Dữ liệu 2026 (tác động + quan trắc theo ngày),"HTTP 200, có dữ liệu","tác động: 7 chỉ số, 38 quận/huyện; quan trắc 2026: 76 ngày có ảnh, ảnh mới nhất 2026-11-30",Đạt
+TC22,Lưới 1 km theo tháng và theo ngày chụp,Tháng đủ ô; ngày có ô,"tháng 3/2026: 6647 ô, 24 cảnh; tháng 11/2026 có 7 ngày chụp; ngày 2026-11-06: 2924 ô",Đạt
+TC24,Người dùng không có quyền cập nhật dữ liệu,"HTTP 403, chỉ quản trị viên",POST cập nhật khi chưa đăng nhập: HTTP 403 (Chỉ quản trị viên mới được cập nhật dữ liệu. Hãy đăng nhập trang quản trị.); dữ liệu cập nhật đến 2026-11-30,Đạt
+TC25,Thông báo thời gian quản trị viên chưa cập nhật,"Báo rõ, không tự tính GEE","dữ liệu đến 30/11/2026; tháng 12/2026: HTTP 404 (Quản trị viên chưa cập nhật dữ liệu tháng 12/2026. Dữ liệu hiện được cập nhật đến ngày 30/11/2026.); tháng 11/2026: đã trọn tháng, không cần ghi chú",Đạt
+TC26,Trang tài khoản và bảo vệ chức năng cần đăng nhập,200; chuyển tới đăng nhập; 403,"đăng nhập/đăng ký: [200, 200]; /tai-khoan/ khi chưa đăng nhập → /dang-nhap/?next=/tai-khoan/; lưu bản đồ khi chưa đăng nhập: HTTP 403",Đạt
 TC13,Năm không phải số,HTTP 400 kèm thông báo,"HTTP 400: Tham số year phải là số năm, vd: ?year=2026.",Đạt
 TC14,Tọa độ không hợp lệ,HTTP 400 kèm thông báo,HTTP 400: Cần tham số lat và lon hợp lệ.,Đạt
 TC15,Thiếu tham số tọa độ,HTTP 400 kèm thông báo,HTTP 400: Cần tham số lat và lon hợp lệ.,Đạt
 TC16,Phạm vi không tồn tại,HTTP 400 kèm thông báo,HTTP 400: scope không hợp lệ,Đạt
+TC21,Khu vực quan trắc không hợp lệ,HTTP 400 kèm thông báo,HTTP 400: Khu vực không hợp lệ (all hoặc tên tỉnh cũ theo GAUL).,Đạt
+TC23,Tháng ngoài khoảng 1–12,HTTP 400 kèm thông báo,HTTP 400: Tham số thang phải trong khoảng 1–12.,Đạt
 TC17,Năm chưa có dữ liệu (1999),"Trả rỗng, không lỗi máy chủ","HTTP 200, 0 ô",Đạt
-TC18,Thời gian phản hồi API chính,< 2 giây,chậm nhất 1039 ms (lưới 1 km ~6.600 ô),Đạt
+TC18,Thời gian phản hồi API chính,< 2 giây,chậm nhất 346 ms (lưới 1 km ~6.600 ô),Đạt

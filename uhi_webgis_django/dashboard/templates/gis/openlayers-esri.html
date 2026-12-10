@@ -1,0 +1,9 @@
+{% extends "gis/openlayers-osm.html" %}
+{# Bản đồ của form sửa hình học trong trang quản trị: dùng nền Esri thay cho OpenStreetMap (OSM chặn ứng dụng tải ô bản đồ) #}
+{% block base_layer %}
+var base_layer = new ol.layer.Tile({source: new ol.source.XYZ({
+    attributions: "Bản đồ nền © Esri",
+    maxZoom: 16,
+    url: "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+})});
+{% endblock %}

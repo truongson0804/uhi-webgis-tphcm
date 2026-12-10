@@ -1,0 +1,31 @@
+{% extends "admin/change_list.html" %}
+{% load uhi_admin admin_urls %}
+{# Đầu trang danh sách: thẻ giới thiệu bảng (mô tả, nguồn, số dòng) thay cho tiêu đề "Chọn ... để thay đổi" #}
+{% block content_title %}
+{% uhi_mo_ta_bang cl.opts cl as mt %}
+<div class="bang-dau loai-{{ mt.loai }}">
+  <div class="bd-icon">{% if mt.loai == "gee" %}⟳{% elif mt.loai == "nguoidung" %}◉{% else %}▦{% endif %}</div>
+  <div class="bd-chu">
+    <h1>{{ mt.ten }}</h1>
+    {% if mt.mo_ta %}<p>{{ mt.mo_ta }}</p>{% endif %}
+    <div class="bd-chip">
+      <span class="so">{{ mt.tong }} dòng{% if mt.loc %} · đang lọc {{ mt.loc }}{% endif %}</span>
+      {% if mt.nguon %}<span>{{ mt.nguon }}</span>{% endif %}
+      {% if mt.chi_xem %}<span class="khoa">Không thêm tay — dữ liệu nạp tự động</span>{% endif %}
+    </div>
+  </div>
+  <span class="bd-toado">bảng {{ cl.opts.db_table }}</span>
+  {% if has_add_permission %}<a class="bd-them" href="{% url cl.opts|admin_urlname:'add' %}{% if is_popup %}?_popup=1{% endif %}">+ Thêm</a>{% endif %}
+</div>
+{% endblock %}
+{% block object-tools %}{% endblock %}
+{% block result_list %}
+{% if cl.result_count == 0 %}
+<div class="trong-bang">
+  {% if cl.opts.model_name == "user" or cl.opts.model_name == "userprofile" or cl.opts.model_name == "savedmap" %}Chưa có {% if cl.opts.model_name == "savedmap" %}bản đồ nào được lưu{% else %}tài khoản người dùng nào{% endif %}{% if cl.full_result_count %} khớp lựa chọn này{% endif %}. Người dùng đăng ký tại trang <b>/dang-ky/</b> của web; tài khoản và bản đồ họ lưu sẽ hiện ở đây.
+  {% elif cl.full_result_count %}Không có dòng nào khớp bộ lọc / từ khoá — bấm “Xoá tất cả bộ lọc” ở cột bên phải để xem lại toàn bộ.
+  {% else %}Bảng chưa có dữ liệu — chạy <code>python manage.py load_uhi_data</code> hoặc cập nhật từ Google Earth Engine.{% endif %}
+</div>
+{% endif %}
+{{ block.super }}
+{% endblock %}

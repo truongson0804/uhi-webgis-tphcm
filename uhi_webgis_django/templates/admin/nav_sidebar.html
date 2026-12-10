@@ -1,0 +1,8 @@
+{% load i18n %}
+{# Menu trái kiểu bảng điều khiển: mục "Bảng điều khiển" + ô tìm + các nhóm bảng (biểu tượng theo nhóm, xem CSS trong base_site.html) #}
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="{% translate 'Toggle navigation' %}"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="{% translate 'Sidebar' %}">
+  <a class="sb-dash{% if request.path == '/admin/' %} on{% endif %}" href="{% url 'admin:index' %}"><i></i>Bảng điều khiển</a>
+  <input type="search" id="nav-filter" placeholder="Tìm bảng dữ liệu…" aria-label="Tìm bảng dữ liệu">
+  {% include 'admin/app_list.html' with app_list=available_apps show_changelinks=False %}
+</nav>

@@ -1,0 +1,9 @@
+{% extends "404.html" %}
+{# Trang lỗi 403 (không có quyền) cùng phong cách bản đồ với trang 404 #}
+{% block tieu_de_tab %}Không có quyền truy cập{% endblock %}
+{% block so %}403{% endblock %}
+{% block nhan %}Khu vực hạn chế{% endblock %}
+{% block tieu_de %}Bạn không có quyền thực hiện thao tác này{% endblock %}
+{% block loi_giai %}{% if "/add/" in request.path %}Bảng này chứa dữ liệu được nạp tự động từ notebook / Google Earth Engine nên không thêm bản ghi bằng tay.{% elif "/admin/" in request.path %}Tài khoản của bạn chưa được cấp quyền cho chức năng này trong trang quản trị.{% else %}Chức năng này chỉ dành cho quản trị viên dữ liệu.{% endif %}{% endblock %}
+{% block nut_chinh %}{% if "/admin/" in request.path and user.is_staff %}<a class="nut" href="{% url 'admin:index' %}">⚙ Về trang quản trị</a>{% else %}<a class="nut" href="{% url 'dashboard' %}">⌂ Về trang Tổng quan</a>{% endif %}{% endblock %}
+{% block ma_loi %}Mã lỗi HTTP 403 · Forbidden{% endblock %}

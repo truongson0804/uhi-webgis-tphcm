@@ -3,6 +3,7 @@ import os
 
 from django.conf import settings
 from django.shortcuts import render
+from django.views.decorators.csrf import ensure_csrf_cookie
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
@@ -11,6 +12,8 @@ from .models import (
     Region, YearlyMetric, UTFVIZone, UrbanizationForecast, HeatSamplePoint,
     District, DistrictYearStat, GridCell, LSTForecast, ForecastBacktest, TVDIZone,
 )
+from .du_bao import NAM_GOC_CUOI, NAM_MOI, du_bao, nam_cuoi, tom_tat
+from .quyen import la_admin, tinh_trang_cap_nhat
 from .serializers import (
     RegionGeoSerializer,
     YearlyMetricSerializer,
@@ -19,17 +22,43 @@ from .serializers import (
 )
 
 
-def _year(request, default=2026):
-    """Đọc ?year= từ URL; giá trị không phải số -> trả lỗi 400 thay vì lỗi máy chủ 500."""
+def _year(request, default=None):
+    """Đọc ?year= từ URL (mặc định: năm cuối của giai đoạn đang xem); không phải số -> lỗi 400 thay vì 500."""
     try:
-        return int(request.GET.get("year", default))
+        return int(request.GET.get("year", default or nam_cuoi(request)))
     except (TypeError, ValueError):
         raise ValidationError({"detail": "Tham số year phải là số năm, vd: ?year=2026."})
 
 
+def _ngu_canh(request):
+    """Giai đoạn đang xem: 2020–2025 (mặc định) hoặc 2020–2026 khi bật công tắc "Áp dữ liệu 2026"."""
+    cuoi = nam_cuoi(request)
+    return {"nam_cuoi": cuoi, "ky": f"2020–{cuoi}", "ap2026": cuoi == NAM_MOI, "so_nam": cuoi - 2019,
+            "la_admin": la_admin(request), **tinh_trang_cap_nhat(),
+            "khu_vuc_mac_dinh": _khu_vuc_quan_tam(request)}
+
+
+def _khu_vuc_quan_tam(request):
+    """Khu vực quan tâm trong hồ sơ người dùng (mở sẵn trên trang bản đồ); khách chưa đăng nhập: toàn vùng."""
+    if request.user.is_authenticated:
+        from .models import UserProfile
+        hs = UserProfile.objects.filter(user=request.user).first()
+        if hs:
+            return hs.khu_vuc
+    return "all"
+
+
+def _ghi_cookie_ap2026(request, response):
+    """Mở trang kèm ?ap2026=1/0 (vd. từ “Bản đồ đã lưu”): ghi cookie để các API trên trang dùng cùng giai đoạn."""
+    v = request.GET.get("ap2026")
+    if v in ("0", "1"):
+        response.set_cookie("ap2026", v, max_age=31536000, samesite="Lax")
+    return response
+
+
 def dashboard_view(request):
     """Trang WebGIS chính — HTML template render bằng Django, dữ liệu lấy qua API."""
-    return render(request, "dashboard/index.html")
+    return _ghi_cookie_ap2026(request, render(request, "dashboard/index.html", _ngu_canh(request)))
 
 
 @api_view(["GET"])
@@ -44,7 +73,7 @@ def api_region(request):
 @api_view(["GET"])
 def api_yearly_metrics(request):
     """GET /api/yearly-metrics/ — chuỗi LST/NDVI/NDBI/NDWI theo năm (2020-2026)."""
-    qs = YearlyMetric.objects.all().order_by("year")
+    qs = YearlyMetric.objects.filter(year__lte=nam_cuoi(request)).order_by("year")
     return Response(YearlyMetricSerializer(qs, many=True).data)
 
 
@@ -159,9 +188,10 @@ def api_heat_point_nearest(request):
 GRID_LAYERS = ("lst", "ndvi", "ndbi", "ndwi", "tvdi")
 
 
+@ensure_csrf_cookie   # nút “Lưu bản đồ” gửi POST cần cookie csrftoken
 def map_view(request):
     """Trang bản đồ riêng: lưới 1 km, lọc theo năm/khu vực/lớp, xếp hạng quận/huyện, dự báo."""
-    return render(request, "dashboard/map.html")
+    return _ghi_cookie_ap2026(request, render(request, "dashboard/map.html", _ngu_canh(request)))
 
 
 def _percentile(sorted_vals, q):
@@ -173,17 +203,17 @@ def _percentile(sorted_vals, q):
 _RANGE_ALL_CACHE = {}
 
 
-def _range_all_years():
-    """Khoảng p2–p98 của từng lớp trên toàn bộ ô lưới 2020–2026 (thang màu "cố định toàn kỳ")."""
-    n = (GridCell.objects.count(), GridCell.objects.filter(tvdi__isnull=False).count())
-    if _RANGE_ALL_CACHE.get("n") != n:
+def _range_all_years(cuoi):
+    """Khoảng p2–p98 của từng lớp trên toàn bộ ô lưới của giai đoạn đang xem (thang màu "cố định toàn kỳ")."""
+    qs = GridCell.objects.filter(year__lte=cuoi)
+    n = (cuoi, qs.count(), qs.filter(tvdi__isnull=False).count())
+    if n not in _RANGE_ALL_CACHE:
         rng = {}
         for layer in GRID_LAYERS:
-            vals = sorted(v for v in GridCell.objects.values_list(layer, flat=True) if v is not None)
+            vals = sorted(v for v in qs.values_list(layer, flat=True) if v is not None)
             rng[layer] = [_percentile(vals, 0.02), _percentile(vals, 0.98)]
-        _RANGE_ALL_CACHE.clear()
-        _RANGE_ALL_CACHE.update({"n": n, "range": rng})
-    return _RANGE_ALL_CACHE["range"]
+        _RANGE_ALL_CACHE[n] = rng
+    return _RANGE_ALL_CACHE[n]
 
 
 @api_view(["GET"])
@@ -191,7 +221,11 @@ def api_map_grid(request):
     """GET /api/map/grid/?year=2026 — ô lưới 1 km (notebook mục 9d).
 
     cells: [[lat, lon, lst, ndvi, ndbi, ndwi, coverage, district_id, tvdi], ...]  (tvdi: notebook mục 9e)
+    Thêm ?thang=1..12 (ảnh ghép tháng) hoặc ?ngay=YYYY-MM-DD (một ngày chụp): xem views_thoi_gian.
     """
+    if "thang" in request.GET or "ngay" in request.GET:
+        from .views_thoi_gian import luoi_thoi_gian
+        return luoi_thoi_gian(request)
     year = _year(request)
     rows = GridCell.objects.filter(year=year).values_list(
         "center", "lst", "ndvi", "ndbi", "ndwi", "coverage", "district_id", "tvdi")
@@ -200,8 +234,8 @@ def api_map_grid(request):
     return Response({
         "year": year, "cell_m": 1000, "count": len(cells), "cells": cells,
         "lst_mean_year": metric.avg_lst if metric else None,
-        "range_all": _range_all_years() if cells else None,
-        "years_available": sorted(set(GridCell.objects.values_list("year", flat=True))),
+        "range_all": _range_all_years(nam_cuoi(request)) if cells else None,
+        "years_available": sorted(set(GridCell.objects.filter(year__lte=nam_cuoi(request)).values_list("year", flat=True))),
     })
 
 
@@ -238,18 +272,19 @@ def api_map_history(request):
     from django.db.models import Avg
 
     scope = request.GET.get("scope", "all")
+    cuoi = nam_cuoi(request)
     if scope == "all":
         series = [{"year": m.year, "lst": m.avg_lst, "ndvi": m.avg_ndvi, "ndbi": m.avg_ndbi, "ndwi": m.avg_ndwi,
-                   "tvdi": m.avg_tvdi} for m in YearlyMetric.objects.order_by("year")]
+                   "tvdi": m.avg_tvdi} for m in YearlyMetric.objects.filter(year__lte=cuoi).order_by("year")]
         source = "Trung bình toàn vùng (reduceRegion, notebook mục 5)"
     elif scope.startswith("district:"):
         did = int(scope.split(":", 1)[1])
         series = [{"year": s.year, "lst": s.lst, "ndvi": s.ndvi, "ndbi": s.ndbi, "ndwi": s.ndwi, "tvdi": s.tvdi}
-                  for s in DistrictYearStat.objects.filter(district_id=did).order_by("year")]
+                  for s in DistrictYearStat.objects.filter(district_id=did, year__lte=cuoi).order_by("year")]
         source = "Trung bình quận/huyện (reduceRegions, notebook mục 9d)"
     elif scope.startswith("province:"):
         prov = scope.split(":", 1)[1]
-        agg = (GridCell.objects.filter(district__province=prov).values("year")
+        agg = (GridCell.objects.filter(district__province=prov, year__lte=cuoi).values("year")
                .annotate(lst=Avg("lst"), ndvi=Avg("ndvi"), ndbi=Avg("ndbi"), ndwi=Avg("ndwi"), tvdi=Avg("tvdi"))
                .order_by("year"))
         series = list(agg)
@@ -263,7 +298,7 @@ def api_map_history(request):
 def api_tvdi_zones(request):
     """GET /api/tvdi-zones/?year=2026 — diện tích 5 mức khô hạn TVDI (+ mặt nước/không có dữ liệu), notebook mục 9e.
     Bỏ ?year= để lấy mọi năm."""
-    qs = TVDIZone.objects.all()
+    qs = TVDIZone.objects.filter(year__lte=nam_cuoi(request))
     if "year" in request.GET:
         qs = qs.filter(year=_year(request))
     return Response([{"year": z.year, "order": z.order, "class_name": z.class_name,
@@ -274,44 +309,55 @@ def api_tvdi_zones(request):
 def api_map_forecast_series(request):
     """GET /api/map/forecast-series/?scope=all|district:<id>&index=lst|ndvi|ndbi|ndwi
 
-    Dự báo + kiểm định 2026 theo chỉ số và phạm vi (notebook mục 11c), kèm chuỗi quan trắc 2020–2026.
+    Dự báo đến 2030 + kiểm định ngược năm cuối, tính lại theo giai đoạn đang xem bằng 2 mô hình của
+    notebook mục 11c (du_bao.py; khi giai đoạn là 2020–2026 kết quả trùng notebook).
+    Khi đã áp 2026, kèm "chua_ap_2026" = cùng phép tính trên 2020–2025 để thấy dữ liệu thay đổi thế nào.
     """
-    from .models import ForecastSeries
-
     scope = request.GET.get("scope", "all")
     index = request.GET.get("index", "lst")
     if index not in ("lst", "ndvi", "ndbi", "ndwi"):
         return Response({"available": False, "reason": "index"})
-    qs = ForecastSeries.objects.filter(index=index)
     if scope == "all":
-        fs = qs.filter(scope="all").first()
-        observed = [{"year": m.year, "value": getattr(m, f"avg_{index}")} for m in YearlyMetric.objects.order_by("year")]
+        ten = "Toàn vùng"
+        chuoi = [(m.year, getattr(m, f"avg_{index}")) for m in YearlyMetric.objects.order_by("year")]
     elif scope.startswith("district:"):
-        did = int(scope.split(":", 1)[1])
-        fs = qs.filter(district_id=did).first()
-        observed = [{"year": s.year, "value": getattr(s, index)}
-                    for s in DistrictYearStat.objects.filter(district_id=did).order_by("year")]
+        try:
+            d = District.objects.get(id=int(scope.split(":", 1)[1]))
+        except (ValueError, District.DoesNotExist):
+            return Response({"available": False, "reason": "scope"})
+        ten = d.name_vi
+        chuoi = [(s.year, getattr(s, index)) for s in d.stats.order_by("year")]
     else:
         return Response({"available": False, "reason": "scope"})
-    if not fs:
+    cuoi = nam_cuoi(request)
+    kq = du_bao(chuoi, cuoi)
+    if not kq:
         return Response({"available": False, "reason": "missing"})
     return Response({
-        "available": True, "scope": scope, "scope_name": fs.scope_name, "index": index,
-        "observed": observed, "forecast": fs.forecast,
-        "r2_linear": fs.r2_linear, "r2_poly": fs.r2_poly,
-        "backtest": {"pred_linear": fs.bt_pred_linear, "pred_poly": fs.bt_pred_poly, "actual_2026": fs.actual_2026},
+        "available": True, "scope": scope, "scope_name": ten, "index": index,
+        "observed": [{"year": y, "value": v} for y, v in chuoi if y <= cuoi],
+        **kq, "chua_ap_2026": tom_tat(du_bao(chuoi, NAM_GOC_CUOI)) if cuoi == NAM_MOI else None,
     })
 
 
 @api_view(["GET"])
 def api_map_forecast(request):
-    """GET /api/map/forecast/ — dự báo LST 2027–2030 + kiểm định 2026 (notebook mục 11, 11b)."""
+    """GET /api/map/forecast/ — dự báo LST toàn vùng đến 2030 + kiểm định ngược năm cuối (notebook mục 11, 11b)."""
+    cuoi = nam_cuoi(request)
+    chuoi = [(m.year, m.avg_lst) for m in YearlyMetric.objects.order_by("year")]
+    kq = du_bao(chuoi, cuoi)
+    if not kq:
+        return Response({"detail": "Chưa đủ dữ liệu để dự báo."}, status=404)
+    bt = kq["backtest"]
     return Response({
-        "observed": [{"year": m.year, "lst": m.avg_lst} for m in YearlyMetric.objects.order_by("year")],
-        "forecast": [{"year": f.year, "lst_linear": f.lst_linear, "lst_poly": f.lst_poly,
-                      "r2_linear": f.r2_linear, "r2_poly": f.r2_poly} for f in LSTForecast.objects.all()],
-        "backtest": [{"model": b.model, "train_years": b.train_years, "pred_2026": b.pred_2026,
-                      "actual_2026": b.actual_2026, "error": b.error} for b in ForecastBacktest.objects.all()],
+        "observed": [{"year": y, "lst": v} for y, v in chuoi if y <= cuoi],
+        "forecast": [{"year": f["year"], "lst_linear": f["linear"], "lst_poly": f["poly"],
+                      "r2_linear": kq["r2_linear"], "r2_poly": kq["r2_poly"]} for f in kq["forecast"]],
+        "backtest": [{"model": m, "train_years": f"{bt['train'][0]}-{bt['train'][1]}", "year": bt["year"],
+                      "pred": bt[k], "actual": bt["actual"], "error": bt[k] - bt["actual"]}
+                     for m, k in (("tuyen_tinh", "pred_linear"), ("da_thuc_bac_2", "pred_poly"))],
+        "giai_doan": kq["giai_doan"],
+        "chua_ap_2026": tom_tat(du_bao(chuoi, NAM_GOC_CUOI)) if cuoi == NAM_MOI else None,
     })
 
 
@@ -350,16 +396,17 @@ def api_map_utfvi_history(request):
                 cùng ngưỡng 0 / 0,005 / 0,010 / 0,015 / 0,020 như notebook mục 8.
     """
     scope = request.GET.get("scope", "all")
+    cuoi = nam_cuoi(request)
     series = []
     if scope == "all":
-        for y in sorted(set(UTFVIZone.objects.values_list("year", flat=True))):
+        for y in sorted(set(UTFVIZone.objects.filter(year__lte=cuoi).values_list("year", flat=True))):
             rows = {z.class_name: z.area_km2 for z in UTFVIZone.objects.filter(year=y) if z.class_name in UTFVI_LEVELS}
             tot = sum(rows.values()) or 1
             series.append({"year": y, "shares": [100 * rows.get(c, 0) / tot for c in UTFVI_LEVELS], "n": round(tot)})
         source = "Diện tích theo pixel 100 m toàn vùng (notebook mục 8b)"
         unit = "km²"
     else:
-        qs = GridCell.objects.filter(lst__isnull=False)
+        qs = GridCell.objects.filter(lst__isnull=False, year__lte=cuoi)
         if scope.startswith("district:"):
             qs = qs.filter(district_id=int(scope.split(":", 1)[1]))
         elif scope.startswith("province:"):
@@ -393,7 +440,7 @@ def api_data_quality(request):
     """
     from django.db.models import Count, Q
 
-    rows = (HeatSamplePoint.objects.values("year")
+    rows = (HeatSamplePoint.objects.filter(year__lte=nam_cuoi(request)).values("year")
             .annotate(n=Count("id"), good=Count("id", filter=Q(n_obs__gt=2)), with_obs=Count("id", filter=Q(n_obs__isnull=False)))
             .order_by("year"))
     nodata = dict(UTFVIZone.objects.filter(class_name="Không có dữ liệu").values_list("year", "area_km2"))

@@ -19,3 +19,6 @@ _backup/
 
 # File khoá tạm của Word / Excel khi đang mở
 ~$*
+
+node_modules/
+tao_bao_cao/

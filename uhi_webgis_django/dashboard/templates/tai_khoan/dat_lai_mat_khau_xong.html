@@ -1,0 +1,8 @@
+{% extends "tai_khoan/khung_xac_thuc.html" %}
+{% block title %}Đã đặt lại mật khẩu{% endblock %}
+{% block here_dn %}here{% endblock %}
+{% block form %}
+  <h1>Đã đổi mật khẩu</h1>
+  <p class="lead">Mật khẩu mới đã được lưu. Bạn có thể đăng nhập bằng mật khẩu mới.</p>
+  <a class="nut rong" href="{% url 'dang-nhap' %}">Đăng nhập</a>
+{% endblock %}

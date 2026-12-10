@@ -1,0 +1,23 @@
+{% extends "tai_khoan/khung_xac_thuc.html" %}
+{% block title %}Đặt lại mật khẩu{% endblock %}
+{% block here_dn %}here{% endblock %}
+{% block form %}
+  {% if validlink %}
+  <h1>Đặt mật khẩu mới</h1>
+  <p class="lead">Tài khoản <b>{{ form.user.get_username }}</b>. Nhập mật khẩu mới hai lần.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for f in form %}
+      <label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}
+      {% if f.help_text %}<span class="helptext">{{ f.help_text|safe }}</span>{% endif %}
+      {{ f.errors }}
+    {% endfor %}
+    <button type="submit" class="nut rong">Lưu mật khẩu mới</button>
+  </form>
+  {% else %}
+  <h1>Link không còn hiệu lực</h1>
+  <p class="lead">Đường link đặt lại mật khẩu đã được dùng hoặc đã quá 24 giờ. Hãy yêu cầu gửi link mới.</p>
+  <a class="nut rong" href="{% url 'quen-mat-khau' %}">Gửi lại link</a>
+  {% endif %}
+{% endblock %}

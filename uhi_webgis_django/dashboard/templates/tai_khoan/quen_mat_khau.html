@@ -1,0 +1,17 @@
+{% extends "tai_khoan/khung_xac_thuc.html" %}
+{% block title %}Quên mật khẩu{% endblock %}
+{% block here_dn %}here{% endblock %}
+{% block form %}
+  <h1>Quên mật khẩu</h1>
+  <p class="lead">Nhập email đã dùng khi đăng ký, hệ thống sẽ gửi link để đặt mật khẩu mới. Link dùng được một lần trong 24 giờ.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for f in form %}
+      <label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}
+    {% endfor %}
+    <button type="submit" class="nut rong">Gửi link đặt lại mật khẩu</button>
+  </form>
+  <p class="duoi"><a href="{% url 'dang-nhap' %}">← Quay lại đăng nhập</a></p>
+  <p class="giai-thich" style="text-align:center;margin-top:10px">Tài khoản chưa khai báo email: liên hệ quản trị viên để được đặt lại mật khẩu.</p>
+{% endblock %}

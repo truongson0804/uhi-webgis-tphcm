@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}Tài khoản{% endblock %} – Đảo nhiệt TP.HCM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23141414'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23c2410c'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#EEF2F6; --panel:#fff; --panel-2:#EDF1F5; --border:#E1E7EE; --border-strong:#C9D3DE; --text:#182230; --muted:#566375; --dim:#8A96A6;
+          --sky:#0D7A70; --ink:#13253A; --hot:#C0262D; --radius:16px; --shadow:0 1px 2px rgba(16,24,40,.04), 0 6px 18px -8px rgba(16,24,40,.12);
+          --heat:linear-gradient(90deg,#FDE68A,#F59E0B,#EA580C,#B91C1C); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { background:radial-gradient(1100px 520px at 8% -8%, rgba(13,122,112,.10), transparent 60%), radial-gradient(900px 480px at 100% 0%, rgba(234,88,12,.08), transparent 55%), var(--bg);
+    background-attachment:fixed; color:var(--text); font-family:'Be Vietnam Pro',system-ui,sans-serif; -webkit-font-smoothing:antialiased; min-height:100vh; }
+  a { color:var(--sky); }
+  .topbar { position:sticky; top:0; z-index:100; display:flex; align-items:center; gap:22px; padding:10px 32px; background:rgba(19,37,58,.96); color:#EEF2F6; flex-wrap:wrap; }
+  .topbar::after { content:''; position:absolute; left:0; right:0; bottom:0; height:3px; background:var(--heat); }
+  .brand { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; }
+  .brand .logo { width:30px; height:30px; border-radius:50%; background:conic-gradient(#0E7490 0 25%, #FDE68A 0 50%, #F97316 0 75%, #B91C1C 0); box-shadow:0 0 0 3px rgba(255,255,255,.12); }
+  .brand b { font-size:15px; }
+  .nav { display:flex; gap:2px; margin-left:auto; flex-wrap:wrap; align-items:center; }
+  .nav a { font-size:13px; padding:8px 14px; color:#C9D3CE; text-decoration:none; border-radius:999px; }
+  .nav a:hover { color:#fff; background:rgba(255,255,255,.07); }
+  .nav a.here { background:#fff; color:var(--ink); font-weight:600; }
+  .wrap { max-width:1100px; margin:0 auto; padding:34px 32px 80px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:26px 28px; box-shadow:var(--shadow); }
+  .card.hep { max-width:440px; margin:20px auto 0; }
+  h1 { font-size:24px; margin:0 0 6px; } h2 { font-size:17px; margin:0 0 12px; }
+  .lead { color:var(--muted); font-size:14px; line-height:1.65; margin:0 0 20px; }
+  label { display:block; font-size:13px; font-weight:600; margin:14px 0 6px; }
+  .o-nhap, select.o-nhap { width:100%; font-family:inherit; font-size:14px; padding:10px 12px; border:1px solid var(--border-strong); border-radius:10px; background:#fff; color:var(--text); }
+  .o-nhap:focus { outline:2px solid rgba(13,122,112,.35); border-color:var(--sky); }
+  .helptext, .giai-thich { display:block; font-size:12px; color:var(--dim); margin-top:5px; line-height:1.55; }
+  .helptext ul { margin:4px 0 0; padding-left:18px; }
+  .errorlist { list-style:none; margin:6px 0 0; padding:0; color:var(--hot); font-size:12.5px; }
+  .nut { display:inline-flex; align-items:center; justify-content:center; gap:6px; font-family:inherit; font-size:14px; font-weight:600; padding:11px 20px; border-radius:999px; border:none;
+         background:linear-gradient(135deg,#0D7A70,#13253A); color:#fff; cursor:pointer; text-decoration:none; }
+  .nut.phu { background:#fff; color:var(--ink); border:1px solid var(--border-strong); }
+  .nut.do { background:#fff; color:var(--hot); border:1px solid rgba(192,38,45,.35); }
+  .nut.rong { width:100%; margin-top:20px; }
+  .duoi { text-align:center; font-size:13.5px; color:var(--muted); margin-top:16px; }
+  .thong-bao { list-style:none; padding:0; margin:0 0 16px; }
+  .thong-bao li { padding:10px 14px; border-radius:10px; font-size:13.5px; margin-bottom:8px; background:rgba(13,122,112,.09); border:1px solid rgba(13,122,112,.25); }
+  .thong-bao li.error { background:rgba(192,38,45,.08); border-color:rgba(192,38,45,.3); color:var(--hot); }
+  @media (max-width:640px) { .topbar { padding:10px 16px; gap:10px; } .nav { margin-left:0; width:100%; overflow-x:auto; flex-wrap:nowrap; } .nav a { white-space:nowrap; }
+    .wrap { padding:20px 16px 60px; } .card { padding:20px 18px; } }
+  {% block css %}{% endblock %}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{% url 'dashboard' %}"><span class="logo"></span><b>Atlas nhiệt đô thị</b></a>
+  <nav class="nav">
+    <a href="{% url 'dashboard' %}">Tổng quan</a>
+    <a href="{% url 'map' %}">Bản đồ tương tác</a>
+    <a href="{% url 'du-lieu-2026' %}">Dữ liệu 2026</a>
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">⚙ Quản trị dữ liệu</a>
+    {% elif user.is_authenticated %}<a class="{% block here_tk %}{% endblock %}" href="{% url 'tai-khoan' %}">👤 {{ user.username }}</a>
+    {% else %}<a class="{% block here_dn %}{% endblock %}" href="{% url 'dang-nhap' %}">Đăng nhập</a>{% endif %}
+  </nav>
+</header>
+<main class="wrap">
+  {% if messages %}<ul class="thong-bao">{% for m in messages %}<li class="{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

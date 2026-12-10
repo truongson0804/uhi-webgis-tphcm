@@ -1,0 +1,38 @@
+{% load static %}
+{# Nền bản đồ thật (Esri World Dark Gray) của khu vực TP.HCM: không tương tác, trôi chậm; dùng chung cho đăng nhập người dùng và admin #}
+<link rel="stylesheet" href="{% static 'dashboard/vendor/leaflet.css' %}">
+<style>
+  .nen-bd { position:fixed; inset:0; z-index:0; overflow:hidden; background:#0E1218; }
+  .nen-bd #banDoNen { position:absolute; inset:-6%; animation:troi 60s ease-in-out infinite alternate; }
+  .nen-bd #banDoNen.leaflet-container { background:#0E1218; }
+  .nen-bd::after { content:''; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(1200px 700px at 50% 45%, rgba(11,22,38,.05), rgba(11,22,38,.55) 70%, rgba(11,22,38,.85)),
+               linear-gradient(180deg, rgba(11,22,38,.35), rgba(11,22,38,.15) 40%, rgba(11,22,38,.55)); }
+  .nen-bd .leaflet-control-container { display:none; }
+  /* biến thể sáng (trang cá nhân): bản đồ xám nhạt, phủ trắng mờ để thẻ nội dung nổi rõ */
+  .nen-bd.sang, .nen-bd.sang #banDoNen.leaflet-container { background:#EEF2F6; }
+  .nen-bd.sang::after { background:radial-gradient(1100px 620px at 50% 30%, rgba(238,242,246,.05), rgba(238,242,246,.35) 70%, rgba(238,242,246,.6)),
+               linear-gradient(180deg, rgba(238,242,246,.25), rgba(238,242,246,0) 35%, rgba(238,242,246,.4)); }
+  .nen-bd.sang .ghi-nguon { color:rgba(86,99,117,.7); }
+  .nen-bd .ghi-nguon { position:absolute; right:12px; bottom:8px; z-index:2; font:11px/1 system-ui, sans-serif; color:rgba(220,229,236,.55); }
+  .diem-nong { width:16px; height:16px; border-radius:50%; background:#F59E0B; box-shadow:0 0 0 5px rgba(245,158,11,.25); position:relative; }
+  .diem-nong::after { content:''; position:absolute; inset:0; border-radius:50%; border:2px solid rgba(245,158,11,.7); animation:lan 2.6s ease-out infinite; }
+  @keyframes lan { from { transform:scale(1); opacity:1; } to { transform:scale(5); opacity:0; } }
+  @keyframes troi { from { transform:translate(0,0) scale(1); } to { transform:translate(-3%, 2%) scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) { .nen-bd #banDoNen, .diem-nong::after { animation:none; } }
+</style>
+<div class="nen-bd{% if kieu == 'sang' %} sang{% endif %}" aria-hidden="true"><div id="banDoNen"></div><span class="ghi-nguon">Bản đồ nền © Esri</span></div>
+<script src="{% static 'dashboard/vendor/leaflet.js' %}"></script>
+<script>
+(() => {
+  // đưa lớp nền ra sát <body> để luôn nằm dưới mọi thẻ (không bị kẹt trong khung của trang)
+  document.body.prepend(document.querySelector('.nen-bd'));
+  const m = L.map('banDoNen', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false,
+                                boxZoom: false, keyboard: false, touchZoom: false, tap: false, zoomSnap: 0.25 }).setView([10.80, 106.72], 11.25);
+  L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_{% if kieu == 'sang' %}Light{% else %}Dark{% endif %}_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(m);
+  // vài điểm nóng (trang trí) quanh trung tâm thành phố
+  [[10.776, 106.700], [10.905, 106.770], [10.700, 106.620]].forEach((p, i) =>
+    L.marker(p, { icon: L.divIcon({ className: '', html: `<div class="diem-nong" style="animation-delay:${i * .8}s"></div>`, iconSize: [16, 16] }), interactive: false }).addTo(m));
+  addEventListener('resize', () => m.invalidateSize());
+})();
+</script>

@@ -1,0 +1,9 @@
+{% extends "tai_khoan/khung_xac_thuc.html" %}
+{% block title %}Đã gửi email{% endblock %}
+{% block here_dn %}here{% endblock %}
+{% block form %}
+  <h1>Kiểm tra hộp thư</h1>
+  <p class="lead">Nếu email bạn nhập trùng với một tài khoản, hệ thống đã gửi tới email đó một đường link để đặt mật khẩu mới. Link có hiệu lực trong 24 giờ.</p>
+  <p class="giai-thich">Không thấy thư? Hãy xem cả mục Thư rác (Spam), hoặc kiểm tra lại email đã khai báo khi đăng ký.</p>
+  <a class="nut rong" href="{% url 'dang-nhap' %}">Quay lại đăng nhập</a>
+{% endblock %}

@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Đảo nhiệt đô thị TP. Hồ Chí Minh 2020–2026</title>
+<title>Đảo nhiệt đô thị TP. Hồ Chí Minh {{ ky }}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23141414'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23c2410c'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,7 +39,16 @@
   .mark { width:24px; height:24px; flex:none; }
   .brand { font-weight:600; font-size:14px; }
   .brand small { color:var(--muted); font-weight:400; margin-left:8px; }
-  .bar nav { margin-left:auto; display:flex; gap:4px; }
+  .bar nav { margin-left:auto; display:flex; gap:4px; align-items:center; }
+  .sw2026 { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); cursor:pointer; white-space:nowrap; user-select:none; margin-right:6px; }
+  .sw2026 input { position:absolute; opacity:0; pointer-events:none; }
+  .sw2026 .tr { width:34px; height:19px; border-radius:999px; background:#cfd5d2; position:relative; transition:background .2s; flex:none; }
+  .sw2026 .tr::after { content:''; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:transform .2s; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+  .sw2026 input:checked + .tr { background:#c2410c; } .sw2026 input:checked + .tr::after { transform:translateX(15px); }
+  .sw2026 input:checked ~ * , .sw2026:has(input:checked) { color:var(--text); }
+  .sw2026 input:focus-visible + .tr { outline:2px solid #c2410c; outline-offset:2px; }
+  .ap-banner { margin-top:12px; padding:10px 14px; border-radius:10px; background:rgba(194,65,12,.08); border:1px solid rgba(194,65,12,.3); font-size:13.5px; line-height:1.6; }
+
   .bar nav a { text-decoration:none; font-size:14px; padding:6px 10px; border-radius:var(--radius-control); color:var(--muted); }
   .bar nav a:hover { color:var(--text); background:var(--raised); }
   .bar nav a.here { color:var(--text); background:var(--active); }
@@ -190,13 +199,15 @@
   @media (max-width:640px) {
     .page { padding:20px 16px 48px; }
     .bar-in { padding:0 16px; }
-    .brand small, .bar nav a:not(.cta) { display:none; }
+    .brand small, .bar nav a:not(.cta):not(.tk) { display:none; }
     h1 { font-size:20px; line-height:26px; }
     .actions { width:100%; }
     .seg { overflow-x:auto; max-width:100%; }
     #lstMap { height:380px; }
     .utfvi-row { grid-template-columns:90px 1fr; } .utfvi-row .area { grid-column:1 / -1; text-align:left; }
     .card { padding:16px; }
+    /* bảng nhiều cột: cuộn ngang trong khung thay vì làm tràn cả trang */
+    table.data { display:block; overflow-x:auto; white-space:nowrap; font-size:13px; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
 </style>
@@ -206,10 +217,16 @@
 <header class="bar">
   <div class="bar-in">
     <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#141414"/><circle cx="12" cy="12" r="6.5" fill="#c2410c"/><circle cx="12" cy="12" r="2.5" fill="#fff"/></svg>
-    <span class="brand">Đảo nhiệt TP.HCM<small>WebGIS 2020–2026</small></span>
+    <span class="brand">Đảo nhiệt TP.HCM<small>WebGIS {{ ky }}</small></span>
     <nav aria-label="Trang">
       <a class="here" href="{% url 'dashboard' %}" aria-current="page">Tổng quan</a>
+      <label class="sw2026" title="Giai đoạn phân tích chính là 2020–2025. Bật để đưa năm 2026 (cập nhật liên tục) vào mọi số liệu và xem kết quả thay đổi thế nào.">
+        <input type="checkbox" id="ap2026"{% if ap2026 %} checked{% endif %}><span class="tr"></span>Áp dữ liệu 2026</label>
+      <a href="{% url 'du-lieu-2026' %}">Dữ liệu 2026</a>
       <a class="cta" href="{% url 'map' %}">Bản đồ tương tác</a>
+      {% if user.is_staff %}<a class="tk" href="{% url 'admin:index' %}" title="Đang đăng nhập quản trị: {{ user.username }}">⚙ Quản trị dữ liệu</a>
+      {% elif user.is_authenticated %}<a class="tk" href="{% url 'tai-khoan' %}" title="Trang cá nhân">👤 {{ user.username|truncatechars:12 }}</a>
+      {% else %}<a class="tk" href="{% url 'dang-nhap' %}">Đăng nhập</a>{% endif %}
     </nav>
   </div>
 </header>
@@ -217,8 +234,9 @@
 <main class="page">
   <div class="title-row">
     <div>
-      <h1>Phân tích, đánh giá và mô phỏng đảo nhiệt đô thị TP. Hồ Chí Minh, 2020–2026</h1>
-      <div class="byline">Vùng nghiên cứu: TP.HCM cũ, Bình Dương cũ và Bà Rịa – Vũng Tàu cũ (TP.HCM sau sáp nhập 01/07/2025) · Ảnh Landsat 8/9 mùa khô (tháng 1–3) mỗi năm · Năm 2027–2030 là số dự báo</div>
+      <h1>Phân tích, đánh giá và mô phỏng đảo nhiệt đô thị TP. Hồ Chí Minh, {{ ky }}</h1>
+      <div class="byline">TP.HCM sau sáp nhập (gồm TP.HCM, Bình Dương, Bà Rịa – Vũng Tàu cũ) · Ảnh vệ tinh Landsat 8/9, mùa khô tháng 1–3 · Dự báo đến năm 2030</div>
+      {% if ap2026 %}<div class="ap-banner"><b>Đang xem giai đoạn 2020–2026</b> (đã thêm năm 2026).{% if cap_nhat_den %} Ảnh mới nhất: {{ cap_nhat_den|date:"d/m/Y" }}.{% endif %}</div>{% endif %}
     </div>
     <div class="actions">
       <div class="seg" id="yearTabs" role="group" aria-label="Chọn năm"></div>
@@ -252,13 +270,12 @@
 
   <div class="grid">
     <section class="card s8 fill" id="trend">
-      <div class="card-h"><h2>Nhiệt độ bề mặt và cây xanh, 2020–2026</h2><span class="meta">Trung bình toàn vùng · mùa khô (tháng 1–3)</span></div>
+      <div class="card-h"><h2>Nhiệt độ bề mặt và cây xanh, {{ ky }}</h2><span class="meta">Trung bình toàn vùng · mùa khô (tháng 1–3)</span></div>
       <div class="chart-wrap grow"><canvas id="trendChart" aria-label="Biểu đồ LST và NDVI theo năm" role="img"></canvas></div>
     </section>
     <section class="card s4" id="quality">
       <div class="card-h"><h2>Chất lượng dữ liệu</h2><span class="meta">Landsat 8/9</span></div>
       <table class="data" id="qualityTable"><thead><tr><th>Năm</th><th>Điểm đo</th><th>≥ 3 ảnh tốt</th><th>Mây che</th></tr></thead><tbody></tbody></table>
-      <p class="hint">Mỗi năm là ảnh ghép trung vị sau khi che mây, viền mây, mây ti và pixel sai số nhiệt &gt; 5 K. Năm ít ảnh tốt thì số liệu kém ổn định hơn.</p>
     </section>
 
     <section class="card s12" id="compare">
@@ -297,7 +314,7 @@
         <div id="lstMap"></div>
         <div id="heatmapImageWrap"></div>
         <div class="lst-legend" id="lstLegend"></div>
-        <p class="hint">Mỗi điểm ảnh 100 m. Vùng trống trong ranh giới là nơi bị mây che. Không hiển thị Côn Đảo.</p>
+        <p class="hint">Vùng trống là nơi bị mây che. Côn Đảo không hiển thị và không đưa vào xếp hạng.</p>
       </div>
     </section>
     <div class="stack s4">
@@ -328,12 +345,12 @@
     <section class="card s5">
       <div class="card-h"><h2>Hệ số r theo năm</h2></div>
       <table class="data" id="corrTable"><thead><tr><th>Năm</th><th>r (LST ~ NDBI)</th><th>r (LST ~ NDVI)</th></tr></thead><tbody></tbody></table>
-      <p class="hint">Năm nào r với bê tông hoá cũng lớn hơn hẳn r với cây xanh: mật độ xây dựng là yếu tố chi phối chính của đảo nhiệt.</p>
+      <p class="hint">Năm nào nhiệt độ cũng gắn với mức bê tông hoá chặt hơn là với cây xanh.</p>
     </section>
 
     <section class="card s7" id="utfvi">
       <div class="card-h"><h2 id="utfviTitle">Phân vùng cường độ đảo nhiệt</h2></div>
-      <p class="desc">UTFVI cho biết một nơi nóng hơn mức trung bình của chính năm đó bao nhiêu; “Nghiêm trọng” là nóng hơn trung bình trên 2%.</p>
+      <p class="desc">UTFVI cho biết một nơi nóng hơn mức trung bình của cả vùng bao nhiêu. Mức “Nghiêm trọng” là nóng hơn trung bình trên khoảng 2%.</p>
       <div id="utfviList"></div>
     </section>
     <section class="card s5" id="markov">
@@ -344,17 +361,17 @@
 
     <section class="card s7" id="tvdi">
       <div class="card-h"><h2 id="tvdiTitle">Phân cấp khô hạn TVDI</h2></div>
-      <p class="desc">TVDI (0–1) ghép nhiệt độ bề mặt với độ phủ cây xanh: càng gần 1 bề mặt càng khô, thiếu ẩm so với lượng cây xanh. Mặt nước không tính.</p>
+      <p class="desc">TVDI từ 0 đến 1: gần 0 là ẩm, gần 1 là khô. Mặt nước không tính.</p>
       <div id="tvdiList"></div>
     </section>
     <section class="card s5" id="tvdiYears">
-      <div class="card-h"><h2>TVDI theo năm</h2><span class="meta">Notebook mục 9e</span></div>
+      <div class="card-h"><h2>TVDI theo năm</h2><span class="meta">Trung bình toàn vùng</span></div>
       <table class="data" id="tvdiTable"><thead><tr><th>Năm</th><th>TVDI TB</th><th>Khô + rất khô</th><th>R² cạnh khô</th></tr></thead><tbody></tbody></table>
       <p class="hint" id="tvdiEdge"></p>
     </section>
 
     <section class="card s7 fill" id="forecast">
-      <div class="card-h"><h2>Dự báo nhiệt độ bề mặt trung bình đến năm 2030</h2><span class="meta">Hồi quy trên 7 năm 2020–2026</span></div>
+      <div class="card-h"><h2>Dự báo nhiệt độ bề mặt trung bình đến năm 2030</h2><span class="meta">Hồi quy trên {{ so_nam }} năm {{ ky }}</span></div>
       <div class="chart-wrap grow"><canvas id="fcChart" aria-label="Biểu đồ dự báo LST" role="img"></canvas></div>
     </section>
     <section class="card s5" id="fcStats"></section>
@@ -368,13 +385,7 @@
     </section>
   </div>
 
-  <footer>
-    <strong>Nguồn dữ liệu</strong><br>
-    Ảnh vệ tinh Landsat 8/9 Collection 2 Level 2 (USGS), ảnh ghép trung vị tháng 1–3, đã loại mây và bóng mây; xử lý trên Google Earth Engine.
-    Ranh giới hành chính FAO GAUL 2015. Lớp phủ đô thị ESA WorldCover 2020–2021.<br>
-    <strong>Lưu ý khi đọc số liệu</strong><br>
-    LST là nhiệt độ bề mặt đất đo từ vệ tinh lúc khoảng 10 giờ sáng, cao hơn nhiệt độ không khí. Số liệu dự báo chỉ thể hiện xu hướng, không phải giá trị chắc chắn.
-  </footer>
+  <footer>Dữ liệu: ảnh vệ tinh Landsat 8/9 (USGS) · Google Earth Engine · FAO GAUL 2015 · ESA WorldCover</footer>
 </main>
 
 <script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
@@ -552,8 +563,17 @@ function fmt(n, d = 1) {
 
 let rows = [];
 let trendChart = null;
-let selectedYear = 2026;
-const REAL_MAP_YEAR = 2026;
+// Giai đoạn đang xem (máy chủ đọc cookie "ap2026"): mặc định 2020–2025, bật công tắc thì thêm 2026
+const NAM_CUOI = {{ nam_cuoi }}, KY = '{{ ky }}', AP2026 = {{ ap2026|yesno:"true,false" }};
+document.getElementById('ap2026').addEventListener('change', e => {
+  document.cookie = `ap2026=${e.target.checked ? 1 : 0}; path=/; max-age=31536000; SameSite=Lax`;
+  try { sessionStorage.setItem('cuonTQ', Math.round(scrollY)); } catch (x) {}   // giữ vị trí đang xem sau khi tải lại
+  location.reload();
+});
+addEventListener('load', () => { try { const y = +sessionStorage.getItem('cuonTQ'); sessionStorage.removeItem('cuonTQ');
+  if (y > 0) setTimeout(() => scrollTo(0, y), 600); } catch (x) {} });
+let selectedYear = NAM_CUOI;
+const REAL_MAP_YEAR = NAM_CUOI;
 
 async function boot() {
   const [yearlyRes, urbanRes] = await Promise.all([
@@ -717,7 +737,7 @@ async function updateMapSummary(year) {
   document.getElementById('msAvg').textContent = `${fmt(r.avg_lst, 2)}°C`;
   let ds = [];
   try { ds = distStatsByYear[year] || (distStatsByYear[year] = await fetch(API.districtStats(year)).then(x => x.json())); } catch (e) {}
-  ds = ds.filter(d => d.lst !== null);
+  ds = ds.filter(d => d.lst !== null && d.name_vi !== 'Côn Đảo');
   if (!ds.length) {
     ['msHot', 'msCool'].forEach(id => { document.getElementById(id).textContent = 'Chưa có'; });
     ['msHotS', 'msCoolS'].forEach(id => { document.getElementById(id).textContent = 'Chưa có thống kê quận/huyện'; });
@@ -757,9 +777,8 @@ async function buildForecast() {
   const last = f.observed[f.observed.length - 1];
   new Chart(document.getElementById('fcChart'), { type: 'line',
     data: { datasets: [
-      { label: 'Quan trắc 2020–2026', data: f.observed.map(o => ({ x: o.year, y: o.lst })), borderColor: C.heat, backgroundColor: C.heat, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 },
+      { label: `Quan trắc ${KY}`, data: f.observed.map(o => ({ x: o.year, y: o.lst })), borderColor: C.heat, backgroundColor: C.heat, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5 },
       { label: 'Tuyến tính', data: [{ x: last.year, y: last.lst }, ...f.forecast.map(r => ({ x: r.year, y: r.lst_linear }))], borderColor: C.ink, backgroundColor: C.ink, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointHoverRadius: 4 },
-      { label: 'Đa thức bậc 2', data: [{ x: last.year, y: last.lst }, ...f.forecast.map(r => ({ x: r.year, y: r.lst_poly }))], borderColor: C.ink2, backgroundColor: C.ink2, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4 },
     ] },
     options: { responsive: true, maintainAspectRatio: false,
       plugins: { legend: LEG },
@@ -769,11 +788,12 @@ async function buildForecast() {
   const line = (k, v) => `<div class="stat-line"><div class="k">${k}</div><div class="v num">${v}</div></div>`;
   document.getElementById('fcStats').innerHTML =
     `<h2 style="margin-bottom:6px">Kết quả mô hình</h2>` + line(`Tuyến tính · dự báo ${r30.year}`, `${fmt(r30.lst_linear, 2)}°C`) +
-    line(`Đa thức bậc 2 · dự báo ${r30.year}`, `${fmt(r30.lst_poly, 2)}°C`) +
+    line(`Đa thức bậc 2 · dự báo ${r30.year} (không dùng)`, `${fmt(r30.lst_poly, 2)}°C`) +
     line('Độ phù hợp R² (tuyến tính / đa thức)', `${fmt(r30.r2_linear, 2)} / ${fmt(r30.r2_poly, 2)}`) +
-    (bt.tuyen_tinh ? line('Kiểm định 2026 · sai số tuyến tính', `${fmt(bt.tuyen_tinh.error, 2)}°C`) : '') +
-    (bt.da_thuc_bac_2 ? line('Kiểm định 2026 · sai số đa thức', `${fmt(bt.da_thuc_bac_2.error, 2)}°C`) : '') +
-    `<p class="hint">Kiểm định: huấn luyện trên 2020–2025 rồi dự báo 2026 và so với quan trắc thật. Mô hình tuyến tính sai ít hơn nên được dùng làm kết quả chính; chuỗi chỉ có 7 năm nên đây là ngoại suy xu hướng, không phải dự báo chắc chắn.</p>`;
+    (bt.tuyen_tinh ? line(`Kiểm định ${bt.tuyen_tinh.year} · sai số tuyến tính`, `${fmt(bt.tuyen_tinh.error, 2)}°C`) : '') +
+    (bt.da_thuc_bac_2 ? line(`Kiểm định ${bt.da_thuc_bac_2.year} · sai số đa thức`, `${fmt(bt.da_thuc_bac_2.error, 2)}°C`) : '') +
+    (f.chua_ap_2026 ? line(`Chưa áp 2026 (học 2020–2025) · dự báo ${r30.year}`, `${fmt(f.chua_ap_2026.linear_2030, 2)} → ${fmt(r30.lst_linear, 2)}°C`) : '') +
+    `<p class="hint">Số liệu mới có ${f.observed.length} năm nên dự báo chỉ để xem xu hướng. Mô hình bậc 2 cho kết quả năm 2030 không hợp lý nên không dùng.</p>`;
 }
 
 // Biểu đồ phân tán LST theo NDVI / NDBI từ đúng bộ điểm đo mẫu của năm đang chọn (notebook mục 9b).
@@ -790,7 +810,7 @@ async function updateScatter(year) {
   document.getElementById('corrNdbi').textContent = fmtR(r.r_lst_ndbi);
   document.getElementById('corrNdvi').textContent = fmtR(r.r_lst_ndvi);
   document.getElementById('corrN').textContent = r.corr_n_points ? fmt(r.corr_n_points, 0) : fmt(pts.length, 0);
-  document.getElementById('corrDesc').textContent = `Mỗi chấm là một điểm đo mẫu (ô ảnh 100 m) năm ${year}. Hệ số tương quan Pearson r tính trên khoảng 2.000 điểm đo mẫu mỗi năm; đường thẳng là xu hướng tuyến tính của các điểm.`;
+  document.getElementById('corrDesc').textContent = `Mỗi chấm là một điểm đo năm ${year}. Đường thẳng cho thấy xu hướng chung.`;
   [['scNdvi', 3, 'NDVI', r.r_lst_ndvi], ['scNdbi', 4, 'NDBI', r.r_lst_ndbi]].forEach(([id, col, name, rv]) => {
     const xy = pts.filter(p => p[col] !== null).map(p => ({ x: p[col], y: p[2] }));
     const n = xy.length, mx = xy.reduce((a, p) => a + p.x, 0) / (n || 1), my = xy.reduce((a, p) => a + p.y, 0) / (n || 1);
@@ -853,11 +873,10 @@ function renderTvdiYear(year) {
     <div class="track"><div class="fill" style="width:${(d.area_km2 / mx * 100).toFixed(1)}%;background:${d.color_hex}"></div></div>
     <div class="area num">${fmt(d.area_km2, 1)} km²${pct ? ` · ${fmt(d.area_km2 / tot * 100, 1)}%` : ''}</div></div>`;
   list.innerHTML = cls.map(d => row(d, true)).join('') + (other ? row(other, false) : '') +
-    `<p class="hint">Ngưỡng 0,2 / 0,4 / 0,6 / 0,8. Tỉ lệ % tính trên ${fmt(tot, 0)} km² đất có dữ liệu.</p>`;
+    `<p class="hint">Tỉ lệ tính trên ${fmt(tot, 0)} km² đất có dữ liệu.</p>`;
   const r = rows.find(x => x.year === year), s = v => (v < 0 ? '− ' : '+ ') + fmt(Math.abs(v), 2);
   document.getElementById('tvdiEdge').innerHTML = r && r.tvdi_dry_a != null
-    ? `Năm ${year}: cạnh khô LST<sub>max</sub> = ${fmt(r.tvdi_dry_a, 2)} ${s(r.tvdi_dry_b)}·NDVI (R² ${fmt(r.tvdi_dry_r2, 2)}); cạnh ướt LST<sub>min</sub> = ${fmt(r.tvdi_wet_a, 2)} ${s(r.tvdi_wet_b)}·NDVI (R² ${fmt(r.tvdi_wet_r2, 2)}). TVDI là chỉ số tương đối trong từng năm.`
-    : '';
+    ? '' : '';   // công thức cạnh khô / cạnh ướt đã có trong tab "Cách đọc" và báo cáo, không hiện ở đây
 }
 
 function buildUrbanStats(urban) {
@@ -868,7 +887,7 @@ function buildUrbanStats(urban) {
     <div class="stat-line"><div class="k">${u.year} · ${u.is_forecast ? 'mô phỏng' : 'quan trắc'}</div><div class="v num">${fmt(u.urban_ratio_percent,1)}%</div></div>
   `).join('');
   const first = obs[obs.length - 1], last = sim[sim.length - 1];
-  document.getElementById('urbanStats').innerHTML = rowsHtml + (first && last ? `<p class="hint">Quan trắc thật chỉ có năm ${obs.map(u => u.year).join(' và ')} (ESA WorldCover); các năm sau là mô phỏng Markov từ ma trận chuyển đổi ${obs[0].year}→${first.year}. Tỉ lệ đất xây dựng tăng từ ${fmt(first.urban_ratio_percent,1)}% lên ${fmt(last.urban_ratio_percent,1)}% năm ${last.year}.</p>` : '');
+  document.getElementById('urbanStats').innerHTML = rowsHtml + (first && last ? `<p class="hint">Năm ${obs.map(u => u.year).join(' và ')} là số đo thật (ESA WorldCover), các năm sau là số mô phỏng.</p>` : '');
 }
 
 // Hệ số tương quan Pearson theo năm — lấy từ API (r_lst_ndbi / r_lst_ndvi), null nếu chưa tính.
@@ -906,12 +925,12 @@ async function selectYear(year) {
   const prevR = rows.find(x => x.year === year - 1);
   const dL = prevR ? r.avg_lst - prevR.avg_lst : null;
   const dTxt = dL === null ? 'Năm đầu chuỗi' : `<span class="${dL > 0.05 ? 'neg' : dL < -0.05 ? 'pos' : ''}">${dL > 0 ? '+' : dL < 0 ? '−' : ''}${fmt(Math.abs(dL),1)}°C</span> so với ${prevR.year}`;
-  document.getElementById('kpiLstDelta').innerHTML = `${dTxt} · ${year === peak.year ? 'đỉnh giai đoạn 2020–2026' : `đỉnh ${fmt(peak.avg_lst,1)}°C năm ${peak.year}`}`;
+  document.getElementById('kpiLstDelta').innerHTML = `${dTxt} · ${year === peak.year ? `đỉnh giai đoạn ${KY}` : `đỉnh ${fmt(peak.avg_lst,1)}°C năm ${peak.year}`}`;
   // Dòng phát hiện dưới tiêu đề, tính từ dữ liệu của năm đang chọn
   const fr = v => (v < 0 ? '−' : '') + fmt(Math.abs(v), 2);
   document.getElementById('finding').innerHTML = `Năm <b>${year}</b>, nhiệt độ bề mặt trung bình toàn vùng là <span class="heat">${fmt(r.avg_lst,1)}°C</span>`
-    + (dL === null ? '' : ` (${dL >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(dL),1)}°C so với ${prevR.year})`)
-    + (r.r_lst_ndbi !== null && r.r_lst_ndbi !== undefined ? `; nhiệt độ gắn chặt với bê tông hoá (r = ${fr(r.r_lst_ndbi)}) hơn là với cây xanh (r = ${fr(r.r_lst_ndvi)}).` : '.');
+    + (dL === null ? '' : `, ${dL >= 0 ? 'tăng' : 'giảm'} ${fmt(Math.abs(dL),1)}°C so với ${prevR.year}`)
+    + '.' + (r.r_lst_ndbi !== null && r.r_lst_ndbi !== undefined ? ` Nhiệt độ đi theo mức bê tông hoá (r = ${fr(r.r_lst_ndbi)}) rõ hơn nhiều so với cây xanh (r = ${fr(r.r_lst_ndvi)}).` : '');
   updateCorrKpis(r);
   updateScatter(year);
   updateMapLink();
@@ -961,7 +980,7 @@ async function selectYear(year) {
         <div class="track"><div class="fill" style="width:${(nodata.area_km2/maxArea*100).toFixed(1)}%; background:${nodata.color_hex}"></div></div>
         <div class="area num">${fmt(nodata.area_km2,1)} km²</div>
       </div>
-      <p class="hint">Tỉ lệ % tính trên ${fmt(total, 0)} km² có dữ liệu. Phần bị mây che thay đổi theo năm, nên so sánh giữa các năm bằng tỉ lệ %.</p>` : '');
+      <p class="hint">Tỉ lệ % tính trên ${fmt(total, 0)} km² có dữ liệu. </p>` : '');
   }
 }
 

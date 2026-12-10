@@ -1,121 +1,383 @@
 {% extends "admin/index.html" %}
-{% load uhi_admin log %}
-{# Trang chủ quản trị dạng bảng điều khiển: chỉ số tổng quan, số bản ghi, chỉ số theo năm, thẻ các bảng dữ liệu, hoạt động gần đây #}
+{% load static uhi_admin %}
+{# Trang chủ quản trị kiểu bảng điều khiển: 4 ô chỉ số màu, biểu đồ theo năm, nguồn dữ liệu, vận hành, hoạt động gần đây, bảng dữ liệu #}
 
 {% block coltype %}colM{% endblock %}
 {% block content_title %}{% endblock %}
 {% block sidebar %}{% endblock %}
+{% block nav-sidebar %}{% include "admin/nav_sidebar.html" %}{% endblock %}
 
 {% block content %}
 {% uhi_tom_tat as tt %}
+{% uhi_van_hanh as vh %}
 <style>
-  #content, .dashboard #content { width: auto; max-width: none; padding: 24px 40px 48px; }   /* Django mặc định bóp trang chủ còn 600px */
+  #content, .dashboard #content { width: auto; max-width: none; padding: 24px 28px 48px; }
   #content-main { float: none; width: 100%; }
-  .uhi { max-width: 1400px; margin: 0 auto; }
-  .uhi-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-  .uhi-head h1 { margin: 0; font-size: 1.6rem; font-weight: 700; color: #13253A; }
-  .uhi-head p { margin: 4px 0 0; color: #566375; font-size: .9rem; }
-  .uhi-go a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 999px; background: #0D7A70; color: #fff !important; font-weight: 600; font-size: .85rem; margin-left: 6px; }
-  .uhi-go a.alt { background: #13253A; }
-  .uhi-go a:hover { filter: brightness(1.1); text-decoration: none; }
-  .card { background: #fff; border-radius: 14px; box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 18px -10px rgba(16,24,40,.2); border: 1px solid #E5EAF0; }
-  .card h2 { margin: 0; padding: 14px 18px; font-size: .95rem; font-weight: 700; color: #13253A; border-bottom: 1px solid #EEF2F5; background: none; text-transform: none; letter-spacing: 0; display: flex; justify-content: space-between; align-items: baseline; }
-  .card h2 small { font-weight: 400; color: #8A96A6; font-size: .78rem; }
-  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-  .kpi { padding: 16px 18px; position: relative; overflow: hidden; }
-  .kpi::before { content: ''; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: linear-gradient(90deg, #FDE68A, #F59E0B, #EA580C, #B91C1C); }
-  .kpi .k { color: #566375; font-size: .82rem; }
-  .kpi .v { font-size: 1.9rem; font-weight: 700; color: #13253A; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .kpi .d { color: #8A96A6; font-size: .78rem; margin-top: 4px; }
-  .two { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-bottom: 16px; }
-  table.rows { width: 100%; border-collapse: collapse; }
-  table.rows td, table.rows th { padding: 8px 18px; border-bottom: 1px solid #F0F3F6; font-size: .86rem; background: none; }
-  table.rows tr:last-child td { border-bottom: 0; }
-  table.rows th { color: #8A96A6; font-weight: 600; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; text-align: right; }
-  table.rows th:first-child, table.rows td:first-child { text-align: left; }
-  table.rows td.n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; color: #13253A; white-space: nowrap; }
-  table.rows tr:hover td { background: #F7FAFC; }
-  .bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #FDE68A, #F59E0B, #EA580C); }
-  .tables { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-  .tcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-  .tcard .t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-  .tcard .t a { font-weight: 700; color: #13253A; font-size: .92rem; }
-  .tcard .t span { font-variant-numeric: tabular-nums; color: #0D7A70; font-weight: 700; }
-  .tcard p { margin: 0; color: #566375; font-size: .8rem; line-height: 1.5; flex: 1; }
-  .tcard .acts { display: flex; gap: 8px; margin-top: 4px; }
-  .tcard .acts a { font-size: .78rem; padding: 4px 10px; border-radius: 999px; border: 1px solid #D6DEE6; color: #13253A; }
-  .tcard .acts a:hover { border-color: #0D7A70; color: #0D7A70; text-decoration: none; }
-  .sec { margin: 6px 0 10px; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8A96A6; }
-  .log { list-style: none; margin: 0; padding: 6px 18px 12px; }
-  .log li { padding: 7px 0; border-bottom: 1px solid #F0F3F6; font-size: .84rem; }
-  .log li:last-child { border-bottom: 0; }
-  .log small { color: #8A96A6; display: block; }
-  .note { padding: 12px 18px; color: #566375; font-size: .8rem; line-height: 1.6; }
-  @media (max-width: 1100px) { .kpis, .tables { grid-template-columns: 1fr 1fr; } .two { grid-template-columns: 1fr; } }
-  @media (max-width: 640px) { .kpis, .tables { grid-template-columns: 1fr; } #content { padding: 16px; } }
+  .db { max-width: 1500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .db-dau { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .db-dau h1 { margin: 0; font-size: 1.45rem; font-weight: 700; color: #13253A; }
+  .db-dau p { margin: 4px 0 0; color: #8A96A6; font-size: .84rem; }
+  .db-nut { display: flex; gap: 8px; flex-wrap: wrap; }
+  .db-nut a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: .8rem;
+    background: #fff; color: #13253A !important; border: 1px solid #E2E8F0; }
+  .db-nut a:hover { border-color: #0D7A70; color: #0D7A70 !important; text-decoration: none; }
+  .db-nut a.chinh { background: #0D7A70; border-color: #0D7A70; color: #fff !important; }
+  /* ô chỉ số màu */
+  .kpi4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .kp { position: relative; overflow: hidden; border-radius: 6px; padding: 22px 22px 18px; color: #fff; min-height: 118px; box-shadow: 0 8px 20px -14px rgba(16,24,40,.5); }
+  .kp .so { font-size: 1.75rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kp .nhan { font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .92; margin-top: 6px; }
+  .kp .phu { display: inline-block; margin-top: 14px; font-size: .74rem; padding: 3px 9px; border-radius: 4px; background: rgba(255,255,255,.18); }
+  .kp svg { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); width: 56px; height: 56px; opacity: .28; }
+  .kp.k1 { background-color: #0E7490; --g: linear-gradient(135deg, #0E7490, #0D9488); }
+  .kp.k2 { background-color: #D97706; --g: linear-gradient(135deg, #EAB308, #D97706); }
+  .kp.k3 { background-color: #EA580C; --g: linear-gradient(135deg, #F97316, #C2410C); }
+  .kp.k4 { background-color: #B91C1C; --g: linear-gradient(135deg, #DC2626, #8F1D2C); }
+  /* hoạ tiết đường đồng mức + lưới toạ độ trên ô màu, như một mảnh bản đồ */
+  .kp { background-image: url("{% static 'dashboard/nen_dia_hinh.svg' %}"), repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 34px),
+                          repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 34px), var(--g);
+        background-size: 520px auto, auto, auto, auto; background-position: right -140px center, 0 0, 0 0, 0 0; background-repeat: no-repeat, repeat, repeat, no-repeat; }
+  .kp .toa { position: absolute; right: 14px; bottom: 10px; font: 10px/1 ui-monospace, Consolas, monospace; opacity: .7; letter-spacing: .04em; }
+  /* thẻ */
+  .hang { display: grid; gap: 20px; }
+  .hang.h-82 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .hang.h-75 { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .the { background: #fff; border-radius: 6px; box-shadow: 0 1px 2px rgba(16,24,40,.05); border: 1px solid #E8EDF2; display: flex; flex-direction: column; min-width: 0; }
+  .the-dau { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 20px; border-bottom: 1px solid #EEF2F5; }
+  .the-dau h2 { margin: 0; padding: 0; background: none; color: #13253A; font-size: .98rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  .the-dau a, .the-dau small { font-size: .76rem; color: #8A96A6; }
+  .the-dau a { border: 1px solid #E2E8F0; border-radius: 6px; padding: 4px 10px; color: #566375 !important; }
+  .the-dau a:hover { border-color: #0D7A70; color: #0D7A70 !important; text-decoration: none; }
+  .the-than { padding: 18px 20px; flex: 1; }
+  .bd-khung { position: relative; height: 290px; }
+  .chu-giai { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: .78rem; color: #566375; }
+  .chu-giai span { display: inline-flex; align-items: center; gap: 6px; } .chu-giai i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .nguon-ds { list-style: none; margin: 16px 0 0; padding: 0; }
+  .nguon-ds li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #F0F3F6; font-size: .84rem; color: #566375; }
+  .nguon-ds li i { width: 10px; height: 10px; border-radius: 2px; flex: none; } .nguon-ds li b { margin-left: auto; color: #13253A; font-variant-numeric: tabular-nums; }
+  /* vận hành */
+  .vh2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .vh2 > div { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .vh2 > div + div { border-left: 1px solid #EEF2F5; }
+  .vh-t { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8A96A6; }
+  .vh-so { font-size: 1.5rem; font-weight: 700; color: #13253A; font-variant-numeric: tabular-nums; }
+  .vh-mo { color: #566375; font-size: .8rem; line-height: 1.55; }
+  .vh-h { display: flex; justify-content: space-between; font-size: .8rem; color: #566375; } .vh-h b { color: #13253A; font-variant-numeric: tabular-nums; }
+  .tien { height: 7px; border-radius: 4px; background: #EEF2F5; overflow: hidden; } .tien span { display: block; height: 100%; background: linear-gradient(90deg, #0E7490, #2DD4BF); transition: width .5s; }
+  .tien.nong span { background: linear-gradient(90deg, #FDE68A, #F97316, #B91C1C); }
+  button.chay { font-family: inherit; font-weight: 600; font-size: .82rem; padding: 9px 14px; border-radius: 8px; border: none; color: #fff; cursor: pointer; background: linear-gradient(135deg, #F97316, #C2410C); margin-top: auto; }
+  button.chay.xanh { background: linear-gradient(135deg, #0E7490, #0D9488); }
+  button.chay:disabled { opacity: .55; cursor: default; }
+  .tt { font-size: .78rem; color: #0D7A70; min-height: 1.1em; } .tt.loi { color: #B91C1C; }
+  /* hoạt động */
+  .hd { list-style: none; margin: 0; padding: 4px 20px 8px; }
+  .hd li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid #F0F3F6; }
+  .hd li:last-child { border-bottom: 0; }
+  .hd .tron { width: 34px; height: 34px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; }
+  .hd .tron svg { width: 16px; height: 16px; }
+  .hd .gee { background: #EA580C; } .hd .nd { background: #0D9488; } .hd .bd { background: #D97706; } .hd .loi { background: #B91C1C; }
+  .hd b { display: block; color: #13253A; font-size: .86rem; font-weight: 600; }
+  .hd span { display: block; color: #566375; font-size: .8rem; margin-top: 2px; }
+  .hd small { display: block; color: #9AA6B4; font-size: .72rem; margin-top: 3px; }
+  .trong-hd { padding: 20px; color: #8A96A6; font-size: .84rem; }
+  /* bảng */
+  table.db-bang { width: 100%; border-collapse: collapse; }
+  table.db-bang th { text-align: left; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #8A96A6; padding: 12px 20px; border-bottom: 1px solid #EEF2F5; background: none; }
+  table.db-bang td { padding: 11px 20px; border-bottom: 1px solid #F0F3F6; font-size: .84rem; color: #566375; vertical-align: middle; background: none; }
+  table.db-bang tr:last-child td { border-bottom: 0; }
+  table.db-bang tr:hover td { background: #F8FAFC; }
+  table.db-bang .so { text-align: right; font-variant-numeric: tabular-nums; color: #13253A; font-weight: 600; white-space: nowrap; }
+  table.db-bang th.so { color: #8A96A6; font-weight: 600; }
+  .ten-bang { display: flex; align-items: center; gap: 12px; }
+  .ten-bang i { width: 32px; height: 32px; border-radius: 8px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-style: normal; font-size: .72rem; font-weight: 700; }
+  .ten-bang a { color: #13253A !important; font-weight: 600; } .ten-bang a:hover { color: #0D7A70 !important; }
+  .ten-bang small { display: block; color: #9AA6B4; font-size: .74rem; font-weight: 400; margin-top: 1px; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nhan-ng { display: inline-block; font-size: .68rem; font-weight: 700; padding: 3px 8px; border-radius: 4px; white-space: nowrap; color: #fff; }
+  .notebook { background: #0D9488; } .gee { background: #EA580C; } .nguoidung { background: #B91C1C; } .khac { background: #94A3B8; }
+  .thanh { width: 80px; height: 6px; border-radius: 3px; background: #EEF2F5; overflow: hidden; } .thanh span { display: block; height: 100%; background: #49B993; }
+  .cuon { overflow-x: auto; }
+  .cot-doc { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  /* chi tiết lần cập nhật */
+  .ct-tom { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 20px 6px; }
+  .ct-tom span { font-size: .78rem; padding: 4px 10px; border-radius: 6px; background: #F1F5F9; color: #334155; }
+  .ct-tom span b { color: #13253A; }
+  .ct-tom .moi { background: #DCFCE7; color: #166534; } .ct-tom .doi { background: #FEF3C7; color: #92400E; }
+  .ct-bang td, .ct-bang th { padding: 8px 14px !important; }
+  .nhan-tt { display: inline-block; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+  .nhan-tt.moi { background: #DCFCE7; color: #166534; } .nhan-tt.doi { background: #FEF3C7; color: #92400E; }
+  .nhan-tt.giu, .nhan-tt.lay { background: #F1F5F9; color: #64748B; }
+  .ct-bang .cu { display: block; font-size: .7rem; color: #9AA6B4; font-weight: 400; }
+  .ct-bang td.so.it { color: #C2410C; }
+  .ct-luoi { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 20px 0; font-size: .78rem; color: #566375; }
+  .ct-luoi span { padding: 3px 9px; border-radius: 6px; border: 1px solid #E2E8F0; background: #fff; }
+  .ct-chu { padding: 10px 20px 16px; font-size: .76rem; color: #8A96A6; line-height: 1.6; }
+  /* bản đồ nhiệt quận/huyện */
+  .bd-ban-do { position: relative; height: 400px; border-radius: 0 0 6px 6px; overflow: hidden; }
+  #banDoQT { position: absolute; inset: 0; background: #EEF2F6; }
+  .nam-chon { display: flex; gap: 4px; flex-wrap: wrap; }
+  .nam-chon button { font-family: inherit; font-size: .74rem; font-weight: 600; padding: 4px 9px; border-radius: 6px; border: 1px solid #E2E8F0; background: #fff; color: #566375; cursor: pointer; }
+  .nam-chon button.on { background: #EA580C; border-color: #EA580C; color: #fff; }
+  .bd-chu-giai { position: absolute; left: 12px; bottom: 26px; z-index: 500; background: rgba(255,255,255,.94); border-radius: 8px; padding: 9px 12px; box-shadow: 0 4px 14px -6px rgba(16,24,40,.35); font-size: .72rem; color: #566375; width: 190px; }
+  .bd-chu-giai b { display: block; color: #13253A; margin-bottom: 6px; font-size: .74rem; }
+  .thang-mau { height: 9px; border-radius: 3px; background: linear-gradient(90deg, #FFF7BC, #FEE391, #FEC44F, #FE9929, #EC7014, #CC4C02, #8C2D04); }
+  .dau-mut { display: flex; justify-content: space-between; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .bd-nong { position: absolute; right: 12px; top: 12px; z-index: 500; background: rgba(255,255,255,.94); border-radius: 8px; padding: 9px 12px; box-shadow: 0 4px 14px -6px rgba(16,24,40,.35); font-size: .74rem; color: #566375; min-width: 180px; }
+  .bd-nong b { display: block; color: #13253A; margin-bottom: 4px; }
+  .bd-nong div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; } .bd-nong div span:last-child { font-weight: 700; color: #B91C1C; font-variant-numeric: tabular-nums; }
+  .bd-nguon { position: absolute; right: 8px; bottom: 6px; z-index: 500; font-size: .66rem; color: #8A96A6; background: rgba(255,255,255,.8); padding: 2px 6px; border-radius: 4px; }
+  .leaflet-tooltip.qh { font-family: inherit; font-size: .76rem; border-radius: 6px; padding: 5px 9px; }
+  @media (max-width: 640px) { .bd-nong, .bd-nguon { display: none; } .bd-ban-do { height: 320px; } }
+  .hang.dau-tren { align-items: start; }
+  tr.an-them { display: none; } .db-bang.mo tr.an-them { display: table-row; }
+  .xem-het { display: block; width: 100%; padding: 12px; border: 0; border-top: 1px solid #EEF2F5; background: #FAFBFC; color: #0D7A70; font: 600 .8rem/1 inherit; font-family: inherit; cursor: pointer; border-radius: 0 0 6px 6px; }
+  .xem-het:hover { background: #F0FAF8; }
+  @media (max-width: 1280px) { .kpi4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hang.h-82, .hang.h-75 { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 640px) { .kpi4, .vh2 { grid-template-columns: minmax(0, 1fr); } .vh2 > div + div { border-left: 0; border-top: 1px solid #EEF2F5; } #content { padding: 16px; } .an-nho { display: none; } }
 </style>
-<div class="uhi">
-  <div class="uhi-head">
-    <div><h1>Bảng điều khiển dữ liệu</h1><p>Dữ liệu WebGIS lưu trong PostgreSQL/PostGIS, nạp từ kết quả notebook Google Earth Engine.</p></div>
-    <div class="uhi-go"><a href="{% url 'dashboard' %}" target="_blank">Trang tổng quan ↗</a><a class="alt" href="{% url 'map' %}" target="_blank">Bản đồ tương tác ↗</a></div>
+
+<div class="db">
+  <div class="db-dau">
+    <div><h1>Bảng điều khiển</h1><p>Dữ liệu WebGIS đảo nhiệt TP.HCM · PostgreSQL/PostGIS · nạp từ notebook và Google Earth Engine</p></div>
+    <div class="db-nut">
+      <a href="{% url 'dashboard' %}" target="_blank">Trang tổng quan ↗</a>
+      <a href="{% url 'map' %}" target="_blank">Bản đồ tương tác ↗</a>
+      <a class="chinh" href="{% url 'du-lieu-2026' %}">⟳ Trang Dữ liệu 2026</a>
+    </div>
   </div>
 
-  <div class="kpis">
-    <div class="card kpi"><div class="k">Tổng số bản ghi</div><div class="v">{{ tt.tong }}</div><div class="d">trong {{ tt.bang|length }} bảng dữ liệu</div></div>
-    <div class="card kpi"><div class="k">Giai đoạn phân tích</div><div class="v">{{ tt.nam }}</div><div class="d">{{ tt.so_nam }} năm, ảnh ghép mùa khô</div></div>
-    <div class="card kpi"><div class="k">Quận/huyện</div><div class="v">{{ tt.so_quan }}</div><div class="d">ranh giới FAO GAUL 2015</div></div>
-    <div class="card kpi"><div class="k">Ô lưới 1 km mỗi năm</div><div class="v">{{ tt.o_moi_nam }}</div><div class="d">phủ toàn vùng nghiên cứu</div></div>
+  <!-- 4 ô chỉ số -->
+  <div class="kpi4">
+    <div class="kp k1"><span class="toa">Landsat 8/9 · C2 L2</span><div class="so">{% if vh.cap_nhat_den %}{{ vh.cap_nhat_den|date:"d/m/Y" }}{% else %}—{% endif %}</div><div class="nhan">Ảnh vệ tinh mới nhất</div>
+      <span class="phu">{{ vh.so_ngay_2026 }} ngày có ảnh năm 2026</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4M17 11l4 4-4 4-4-4M8 12l4 4M16 8l-3.5 3.5M14 21a7 7 0 0 0 7-7"/></svg></div>
+    <div class="kp k2"><span class="toa">PostgreSQL · PostGIS</span><div class="so">{{ tt.tong }}</div><div class="nhan">Bản ghi trong CSDL</div>
+      <span class="phu">{{ tt.bang|length }} bảng dữ liệu</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+    <div class="kp k3"><span class="toa">EPSG:32648 · 1 km</span><div class="so">{{ vh.thang_co }} · {{ vh.ngay_co }}</div><div class="nhan">Lưới 1 km tháng · ngày</div>
+      <span class="phu">đủ {{ vh.thang_pct }}% tháng · {{ vh.ngay_pct }}% ngày</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg></div>
+    <div class="kp k4"><span class="toa">tài khoản xem</span><div class="so">{{ vh.nd_tong }}</div><div class="nhan">Người dùng web</div>
+      <span class="phu">+{{ vh.nd_moi }} trong 7 ngày · {{ vh.ban_do }} bản đồ đã lưu</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 20v-2a4 4 0 0 0-3-3.9M16 2.1a4 4 0 0 1 0 7.8"/></svg></div>
   </div>
 
-  <div class="two">
-    <div class="card">
-      <h2>Số bản ghi trong từng bảng <small>sắp theo số dòng</small></h2>
-      <table class="rows">
-        {% for b in tt.bang %}
-        <tr><td style="width:36%"><a href="{{ b.url }}">{{ b.ten }}</a></td><td class="n" style="width:12%">{{ b.hien_thi }}</td>
-            <td><div class="bar" style="width:{{ b.ti_le }}%"></div></td></tr>
+  <!-- bản đồ + biểu đồ -->
+  <div class="hang h-75">
+    <div class="the">
+      <div class="the-dau"><h2>Bản đồ nhiệt bề mặt theo quận/huyện</h2>
+        <div class="nam-chon" id="namChon">{% for c in tt.chi_so %}{% if c.nam != 2026 %}<button type="button" data-nam="{{ c.nam }}">{{ c.nam }}</button>{% endif %}{% endfor %}</div></div>
+      <div class="bd-ban-do"><div id="banDoQT"></div>
+        <div class="bd-chu-giai"><b>LST trung bình mùa khô (°C)</b><div class="thang-mau"></div><div class="dau-mut"><span id="lstMin">—</span><span id="lstMax">—</span></div></div>
+        <div class="bd-nong" id="bdNong"></div>
+        <span class="bd-nguon">Bản đồ nền © Esri · ranh giới FAO GAUL 2015 · bấm quận/huyện để mở bản ghi</span></div>
+    </div>
+    <div class="the">
+      <div class="the-dau"><h2>Diễn biến chỉ số mùa khô theo năm</h2><a href="{% url 'admin:dashboard_yearlymetric_changelist' %}">Xem bảng</a></div>
+      <div class="the-than"><div class="bd-khung"><canvas id="bdNam"></canvas></div>
+        <div class="chu-giai"><span><i style="background:#EA580C"></i>LST trung bình (°C)</span><span><i style="background:#16A34A"></i>NDVI</span><span><i style="background:#A16207"></i>TVDI</span><span style="color:#8A96A6">nét đứt: năm 2026 đang cập nhật</span></div></div>
+    </div>
+  </div>
+
+  <!-- vận hành + hoạt động -->
+  <div class="hang h-75 dau-tren">
+    <div class="cot-doc">
+    <div class="the">
+      <div class="the-dau"><h2>Vận hành dữ liệu</h2><small>chạy nền trên máy chủ</small></div>
+      <div class="vh2">
+        <div>
+          <span class="vh-t">Cập nhật từ Google Earth Engine</span>
+          <span class="vh-so">{% if vh.cap_nhat_den %}{{ vh.cap_nhat_den|date:"d/m/Y" }}{% else %}—{% endif %}</span>
+          <span class="vh-mo">Ngày chụp Landsat mới nhất trong CSDL{% if vh.cap_nhat_luc %} · kiểm tra lần cuối {{ vh.cap_nhat_luc|date:"H:i d/m/Y" }}{% endif %}. Mỗi lần cập nhật lấy lại 30 ngày gần nhất.</span>
+          <div class="tien nong" id="cnTien" style="display:none"><span style="width:0"></span></div>
+          <div class="tt" id="cnTT"></div>
+          <button type="button" class="chay" id="btnCN">⟳ Cập nhật ngay</button>
+        </div>
+        <div>
+          <span class="vh-t">Lưới 1 km theo tháng / ngày</span>
+          <div class="vh-h"><span>Tháng (2020 → nay)</span><b id="lgThang">{{ vh.thang_co }}/{{ vh.thang_tong }}</b></div>
+          <div class="tien"><span id="lgThangBar" style="width:{{ vh.thang_pct }}%"></span></div>
+          <div class="vh-h"><span>Ngày chụp</span><b id="lgNgay">{{ vh.ngay_co }}/{{ vh.ngay_tong }}</b></div>
+          <div class="tien"><span id="lgNgayBar" style="width:{{ vh.ngay_pct }}%"></span></div>
+          <span class="vh-mo">Người dùng chỉ xem được tháng/ngày đã có lưới.</span>
+          <div class="tt" id="lgTT"></div>
+          <button type="button" class="chay xanh" id="btnLuoi">▦ Tính phần còn thiếu</button>
+        </div>
+      </div>
+    </div>
+    <div class="the" id="ctCN" hidden>
+      <div class="the-dau"><h2>Kết quả lần cập nhật gần nhất</h2><a id="ctLink" href="#">Xem nhật ký</a></div>
+      <div class="ct-tom" id="ctTom"></div>
+      <div class="cuon"><table class="db-bang ct-bang"><thead><tr><th>Ngày chụp</th><th>Trạng thái</th><th class="so">% có dữ liệu</th>
+        <th class="so">LST °C</th><th class="so">NDVI</th><th class="so">NDBI</th><th class="so">NDWI</th><th class="so">Cảnh</th></tr></thead>
+        <tbody id="ctNgay"></tbody></table></div>
+      <div class="ct-luoi" id="ctLuoi"></div>
+      <div class="ct-chu" id="ctChu"></div>
+    </div>
+    </div>
+    <div class="the">
+      <div class="the-dau"><h2>Hoạt động gần đây</h2><a href="{% url 'admin:dashboard_updatelog_changelist' %}">Nhật ký</a></div>
+      {% if vh.hoat_dong %}
+      <ul class="hd">
+        {% for h in vh.hoat_dong %}
+        <li><span class="tron {{ h.loai }}">{% if h.loai == "nd" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>{% elif h.loai == "bd" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>{% elif h.loai == "loi" %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5M12 17h.01"/></svg>{% else %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg>{% endif %}</span>
+          <div><b>{% if h.url %}<a href="{{ h.url }}" style="color:inherit">{{ h.tieu_de }}</a>{% else %}{{ h.tieu_de }}{% endif %}</b><span>{{ h.mo_ta }}</span><small>{{ h.luc|date:"H:i · d/m/Y" }}</small></div></li>
         {% endfor %}
-      </table>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div class="card">
-        <h2>Chỉ số trung bình theo năm <small>bấm năm để xem chi tiết</small></h2>
-        <table class="rows">
-          <tr><th>Năm</th><th>LST (°C)</th><th>NDVI</th><th>TVDI</th><th>r với NDBI</th></tr>
-          {% for c in tt.chi_so %}
-          <tr><td><a href="{{ c.url }}">{{ c.nam }}</a></td><td class="n">{{ c.lst }}</td><td class="n">{{ c.ndvi }}</td><td class="n">{{ c.tvdi }}</td><td class="n">{{ c.r }}</td></tr>
-          {% endfor %}
-        </table>
-      </div>
-      <div class="card">
-        <h2>Hoạt động gần đây</h2>
-        {% get_admin_log 5 as admin_log for_user user %}
-        {% if admin_log %}
-        <ul class="log">{% for e in admin_log %}<li>{% if e.is_addition %}Thêm{% elif e.is_change %}Sửa{% else %}Xoá{% endif %}: {{ e.object_repr }}<small>{{ e.content_type.name|capfirst }} · {{ e.action_time|date:"d/m/Y H:i" }}</small></li>{% endfor %}</ul>
-        {% else %}<div class="note">Chưa có thao tác sửa dữ liệu nào trên trang quản trị. Dữ liệu được nạp bằng lệnh <code>python manage.py load_uhi_data</code>; nếu sửa tay tại đây, lần nạp tiếp theo sẽ ghi đè bằng số liệu của notebook.</div>{% endif %}
-      </div>
+      </ul>
+      {% else %}<div class="trong-hd">Chưa có hoạt động nào.</div>{% endif %}
     </div>
   </div>
 
-  <div class="sec">Các bảng dữ liệu</div>
-  <div class="tables">
-    {% for b in tt.bang %}
-    <div class="card tcard">
-      <div class="t"><a href="{{ b.url }}">{{ b.ten }}</a><span>{{ b.hien_thi }}</span></div>
-      <p>{{ b.mo_ta }}</p>
-      <div class="acts"><a href="{{ b.url }}">Xem danh sách</a><a href="{{ b.url_them }}">+ Thêm</a></div>
+  <!-- bảng dữ liệu + chỉ số theo năm -->
+  <div class="hang h-75 dau-tren">
+    <div class="the">
+      <div class="the-dau"><h2>Các bảng dữ liệu</h2><small>{{ tt.bang|length }} bảng · sắp theo số dòng</small></div>
+      <div class="cuon"><table class="db-bang" id="dsBang">
+        <thead><tr><th>Bảng</th><th class="an-nho">Nguồn</th><th class="so">Số dòng</th><th class="an-nho" style="width:90px"></th></tr></thead>
+        <tbody>
+        {% for b in tt.bang %}
+        <tr{% if forloop.counter > 8 %} class="an-them"{% endif %}><td><div class="ten-bang"><i class="{{ b.loai }}">{{ b.ten|slice:":2"|upper }}</i><div><a href="{{ b.url }}">{{ b.ten }}</a><small>{{ b.mo_ta }}</small></div></div></td>
+          <td class="an-nho"><span class="nhan-ng {{ b.loai }}">{% if b.loai == "notebook" %}Notebook{% elif b.loai == "gee" %}GEE{% elif b.loai == "nguoidung" %}Người dùng{% else %}Khác{% endif %}</span></td>
+          <td class="so">{{ b.hien_thi }}</td>
+          <td class="an-nho"><div class="thanh"><span style="width:{{ b.ti_le }}%;background:{% if b.loai == 'gee' %}#EA580C{% elif b.loai == 'nguoidung' %}#B91C1C{% else %}#0D9488{% endif %}"></span></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% if tt.bang|length > 8 %}<button type="button" class="xem-het" onclick="const t=document.getElementById('dsBang');t.classList.toggle('mo');this.textContent=t.classList.contains('mo')?'Thu gọn ▲':'Hiện tất cả {{ tt.bang|length }} bảng ▼'">Hiện tất cả {{ tt.bang|length }} bảng ▼</button>{% endif %}
     </div>
-    {% endfor %}
+    <div class="cot-doc">
+    <div class="the">
+      <div class="the-dau"><h2>Chỉ số trung bình theo năm</h2><small>bấm năm để xem chi tiết</small></div>
+      <div class="cuon"><table class="db-bang">
+        <thead><tr><th>Năm</th><th class="so">LST °C</th><th class="so">NDVI</th><th class="so">TVDI</th><th class="so">r NDBI</th></tr></thead>
+        <tbody>
+        {% for c in tt.chi_so %}
+        <tr><td><a href="{{ c.url }}" style="font-weight:600">{{ c.nam }}</a>{% if c.nam == 2026 %} <span class="nhan-ng gee">cập nhật</span>{% endif %}</td><td class="so">{{ c.lst }}</td><td class="so">{{ c.ndvi }}</td><td class="so">{{ c.tvdi }}</td><td class="so">{{ c.r }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+    <div class="the">
+      <div class="the-dau"><h2>Dữ liệu theo nguồn</h2><small>số bản ghi</small></div>
+      <div class="the-than"><div class="bd-khung" style="height:180px"><canvas id="bdNguon"></canvas></div>
+        <ul class="nguon-ds">{% for ten, n in tt.nguon_tong %}<li><i style="background:{% cycle '#0D9488' '#EA580C' '#B91C1C' %}"></i>{{ ten }}<b>{{ n }}</b></li>{% endfor %}</ul></div>
+    </div>
+    </div>
   </div>
-
-  {% if perms.auth %}
-  <div class="sec">Tài khoản</div>
-  <div class="tables">
-    <div class="card tcard"><div class="t"><a href="{% url 'admin:auth_user_changelist' %}">Người dùng</a></div><p>Tài khoản đăng nhập trang quản trị</p>
-      <div class="acts"><a href="{% url 'admin:auth_user_changelist' %}">Xem danh sách</a><a href="{% url 'admin:auth_user_add' %}">+ Thêm</a></div></div>
-    <div class="card tcard"><div class="t"><a href="{% url 'admin:auth_group_changelist' %}">Nhóm quyền</a></div><p>Phân quyền theo nhóm người dùng</p>
-      <div class="acts"><a href="{% url 'admin:auth_group_changelist' %}">Xem danh sách</a><a href="{% url 'admin:auth_group_add' %}">+ Thêm</a></div></div>
-  </div>
-  {% endif %}
 </div>
+
+{{ tt.bieu_do|json_script:"duLieuNam" }}
+<link rel="stylesheet" href="{% static 'dashboard/vendor/leaflet.css' %}">
+<script src="{% static 'dashboard/vendor/leaflet.js' %}"></script>
+<script src="{% static 'dashboard/vendor/chart.umd.js' %}"></script>
+<script>
+// Bản đồ nhiệt LST theo quận/huyện: ranh giới /api/map/districts/, giá trị /api/map/district-stats/?year=
+(async () => {
+  const MAU = ['#FFF7BC', '#FEE391', '#FEC44F', '#FE9929', '#EC7014', '#CC4C02', '#8C2D04'];
+  const mau = t => MAU[Math.max(0, Math.min(MAU.length - 1, Math.floor(t * MAU.length)))];
+  const m = L.map('banDoQT', { zoomControl: true, scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.25 }).setView([10.75, 106.75], 9);
+  L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 }).addTo(m);
+  const ranh = await (await fetch('/api/map/districts/')).json();
+  const dat_lien = ranh.features.filter(f => f.properties.name_vi !== 'Côn Đảo');   // Côn Đảo ngoài khơi: không đưa vào khung nhìn / thang màu
+  m.fitBounds(L.geoJSON({ type: 'FeatureCollection', features: dat_lien }).getBounds(), { padding: [10, 10] });
+  let lop = null;
+  const ve = async nam => {
+    document.querySelectorAll('#namChon button').forEach(b => b.classList.toggle('on', +b.dataset.nam === nam));
+    const tk = await (await fetch(`/api/map/district-stats/?year=${nam}`)).json();
+    const theo_id = Object.fromEntries(tk.map(r => [r.id, r]));
+    const gt = tk.filter(r => r.name_vi !== 'Côn Đảo' && r.lst != null).map(r => r.lst);
+    const lo = Math.min(...gt), hi = Math.max(...gt);
+    document.getElementById('lstMin').textContent = lo.toFixed(1) + ' °C'; document.getElementById('lstMax').textContent = hi.toFixed(1) + ' °C';
+    if (lop) m.removeLayer(lop);
+    lop = L.geoJSON(ranh, {
+      style: f => { const r = theo_id[f.id]; return { color: '#fff', weight: 1, fillOpacity: .82, fillColor: r && r.lst != null ? mau((r.lst - lo) / ((hi - lo) || 1)) : '#CBD5E1' }; },
+      onEachFeature: (f, l) => {
+        const r = theo_id[f.id];
+        l.bindTooltip(`<b>${f.properties.name_vi}</b><br>LST ${r && r.lst != null ? r.lst.toFixed(2) + ' °C' : '—'} · NDVI ${r && r.ndvi != null ? r.ndvi.toFixed(3) : '—'}`, { className: 'qh', sticky: true });
+        l.on('mouseover', () => l.setStyle({ weight: 2.5, color: '#13253A' })); l.on('mouseout', () => lop.resetStyle(l));
+        l.on('click', () => location.href = `/admin/dashboard/district/${f.id}/change/`);
+      } }).addTo(m);
+    const nong = tk.filter(r => r.lst != null).sort((a, b) => b.lst - a.lst).slice(0, 5);
+    document.getElementById('bdNong').innerHTML = `<b>5 quận/huyện nóng nhất · ${nam}</b>` + nong.map(r => `<div><span>${r.name_vi}</span><span>${r.lst.toFixed(1)}°</span></div>`).join('');
+  };
+  document.querySelectorAll('#namChon button').forEach(b => b.onclick = () => ve(+b.dataset.nam));
+  const cac_nam = [...document.querySelectorAll('#namChon button')].map(b => +b.dataset.nam);
+  ve(Math.max(...cac_nam));
+})();
+</script>
+<script>
+(() => {
+  // ---- biểu đồ theo năm (số liệu bảng YearlyMetric) và cơ cấu bản ghi theo nguồn
+  const d = JSON.parse(document.getElementById('duLieuNam').textContent);
+  Chart.defaults.font.family = '"Be Vietnam Pro", system-ui, sans-serif'; Chart.defaults.color = '#8A96A6';
+  const net26 = ctx => d.nam[ctx.p1DataIndex] === 2026 ? [5, 4] : undefined;
+  const ds = (label, data, mau, truc) => ({ label, data, borderColor: mau, backgroundColor: mau + '22', fill: truc === 'y', tension: .3, cubicInterpolationMode: 'monotone', pointRadius: 4,
+    pointBackgroundColor: '#fff', pointBorderWidth: 2, yAxisID: truc, segment: { borderDash: net26 } });
+  new Chart(document.getElementById('bdNam'), { type: 'line',
+    data: { labels: d.nam, datasets: [ds('LST (°C)', d.lst, '#EA580C', 'y'), ds('NDVI', d.ndvi, '#16A34A', 'y1'), ds('TVDI', d.tvdi, '#A16207', 'y1')] },
+    options: { animation: false, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } },
+                y: { title: { display: true, text: 'LST (°C)' }, grid: { color: '#EEF2F5' } },
+                y1: { position: 'right', title: { display: true, text: 'NDVI · TVDI' }, grid: { display: false } } } } });
+  const ng = [...document.querySelectorAll('.nguon-ds li')].map(li => [li.childNodes[1].textContent.trim(), +li.querySelector('b').textContent.replace(/\D/g, '')]);
+  new Chart(document.getElementById('bdNguon'), { type: 'doughnut',
+    data: { labels: ng.map(x => x[0]), datasets: [{ data: ng.map(x => x[1]), backgroundColor: ['#0D9488', '#EA580C', '#B91C1C'], borderWidth: 3, borderColor: '#fff' }] },
+    options: { animation: false, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => ` ${c.label}: ${c.raw.toLocaleString('vi-VN')} bản ghi` } } } } });
+  document.querySelectorAll('.nguon-ds b').forEach(b => b.textContent = (+b.textContent).toLocaleString('vi-VN'));
+
+  // ---- vận hành dữ liệu: cập nhật từ GEE và tính lưới còn thiếu (chạy nền trên máy chủ, trang hiện tiến độ)
+  const csrf = () => (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+  const $ = id => document.getElementById(id);
+  const post = u => fetch(u, { method: 'POST', headers: { 'X-CSRFToken': csrf() } }).then(r => r.json().then(d => ({ ok: r.ok, d })));
+  let tCN = null;
+  const veCN = t => {
+    const bar = $('cnTien'); bar.style.display = t.dang_chay ? '' : 'none';
+    bar.firstElementChild.style.width = (t.tong ? Math.round(t.xong / t.tong * 100) : 5) + '%';
+    $('btnCN').disabled = t.dang_chay; $('btnCN').textContent = t.dang_chay ? 'Đang cập nhật…' : '⟳ Cập nhật ngay';
+    const l = t.lan_gan_nhat;
+    $('cnTT').className = 'tt' + (l && l.trang_thai === 'loi' && !t.dang_chay ? ' loi' : '');
+    $('cnTT').textContent = t.dang_chay ? (t.buoc || 'Đang chạy…') : (l && tCN ? (l.trang_thai === 'loi' ? 'Lỗi: ' + l.ghi_chu : `Xong: ${l.so_ngay} ngày có ảnh, ${l.so_ngay_moi} ngày mới. Chi tiết ở bảng bên dưới.`) : '');
+    if (t.dang_chay && !tCN) tCN = setInterval(() => fetch('/api/2026/trang-thai/').then(r => r.json()).then(veCN), 3000);
+    if (!t.dang_chay && tCN) { clearInterval(tCN); tCN = 'xong'; }
+    if (!t.dang_chay) veChiTiet(l);
+  };
+  $('btnCN').onclick = () => post('/api/2026/cap-nhat/').then(({ d }) => { veCN(d); if (!d.bat_dau && d.thong_bao) $('cnTT').textContent = d.thong_bao; });
+  fetch('/api/2026/trang-thai/').then(r => r.json()).then(t => { if (t.dang_chay) veCN(t); else veChiTiet(t.lan_gan_nhat); });
+  // Bảng chi tiết lần cập nhật gần nhất: ngày nào mới, ngày nào số liệu thay đổi, chỉ số toàn vùng, lưới 1 km đã tính
+  function veChiTiet(l) {
+    if (!l || !l.chi_tiet) return;
+    const c = l.chi_tiet, so = (v, dp) => v === null || v === undefined ? '—' : v.toLocaleString('vi-VN', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const ngayVN = s => s.split('-').reverse().join('/'), gio = s => new Date(s).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+    const NHAN = { moi: 'Ngày mới', doi: 'Cập nhật lại', giu: 'Không đổi', lay: 'Đã lấy' };
+    const dem = k => c.ngay.filter(x => x.trang_thai === k).length;
+    $('ctCN').hidden = false;
+    $('ctLink').href = `/admin/dashboard/updatelog/${l.id}/change/`;
+    $('ctTom').innerHTML = `<span>Lúc <b>${gio(l.bat_dau)}</b></span><span>Khoảng <b>${ngayVN(l.tu)} – ${ngayVN(l.den)}</b></span>`
+      + `<span><b>${c.ngay.length}</b> ngày có ảnh</span><span class="moi"><b>${dem('moi')}</b> ngày mới</span><span class="doi"><b>${dem('doi')}</b> cập nhật lại</span>`
+      + `<span><b>${dem('giu')}</b> không đổi</span><span><b>${(c.luoi || []).length}</b> lưới 1 km tính mới</span>`;
+    $('ctNgay').innerHTML = c.ngay.length ? [...c.ngay].reverse().map(x => `<tr><td><b>${ngayVN(x.ngay)}</b></td>
+      <td><span class="nhan-tt ${x.trang_thai}">${NHAN[x.trang_thai] || x.trang_thai}</span></td>
+      <td class="so ${x.valid_pct < 30 ? 'it' : ''}">${so(x.valid_pct, 1)}%${x.valid_pct_cu !== null && x.valid_pct_cu !== undefined ? `<span class="cu">trước: ${so(x.valid_pct_cu, 1)}%</span>` : ''}</td>
+      <td class="so">${so(x.lst, 2)}${x.lst_cu !== null && x.lst_cu !== undefined ? `<span class="cu">trước: ${so(x.lst_cu, 2)}</span>` : ''}</td>
+      <td class="so">${so(x.ndvi, 3)}</td><td class="so">${so(x.ndbi, 3)}</td><td class="so">${so(x.ndwi, 3)}</td><td class="so">${x.so_canh}</td></tr>`).join('')
+      : '<tr><td colspan="8">Không có ngày chụp nào trong khoảng này.</td></tr>';
+    $('ctLuoi').innerHTML = (c.luoi || []).length ? '<b style="align-self:center">Lưới đã tính:</b>' + c.luoi.map(g => `<span>${g.nhan} · ${so(g.so_o, 0)} ô · LST ${so(g.lst_tb, 2)}°C</span>`).join('') : '';
+    $('ctChu').innerHTML = 'Số liệu trung bình toàn vùng (3 tỉnh cũ). % có dữ liệu dưới 30% (chữ cam): ngày mây nhiều, không dùng để so sánh.'
+      + (c.dung_lai ? ' Lần cập nhật này chạy trước khi có bảng chi tiết nên không còn số liệu cũ để so sánh.' : '');
+  }
+  let tL = null;
+  const veL = d => {
+    const t = d.tien_do, tongT = d.thang_co + d.thang_thieu, tongN = d.ngay_co + d.ngay_thieu;
+    $('lgThang').textContent = `${d.thang_co}/${tongT}`; $('lgThangBar').style.width = (tongT ? d.thang_co / tongT * 100 : 0) + '%';
+    $('lgNgay').textContent = `${d.ngay_co}/${tongN}`; $('lgNgayBar').style.width = (tongN ? d.ngay_co / tongN * 100 : 0) + '%';
+    $('btnLuoi').disabled = t.dang_chay || (!d.thang_thieu && !d.ngay_thieu);
+    $('btnLuoi').textContent = t.dang_chay ? `Đang tính ${t.xong}/${t.tong}…` : (!d.thang_thieu && !d.ngay_thieu ? '✓ Đã đủ lưới' : '▦ Tính phần còn thiếu');
+    $('lgTT').textContent = t.dang_chay ? `Đang tính lưới (${t.buoc}); có thể đóng trang, việc vẫn chạy trên máy chủ.` : (t.loi ? `${t.loi} việc lỗi — bấm lại để thử lại.` : '');
+    if (t.dang_chay && !tL) tL = setInterval(() => fetch('/api/quan-tri/luoi/').then(r => r.json()).then(veL), 5000);
+    if (!t.dang_chay && tL) { clearInterval(tL); tL = null; }
+  };
+  $('btnLuoi').onclick = () => post('/api/quan-tri/luoi/').then(({ d }) => veL(d));
+  fetch('/api/quan-tri/luoi/').then(r => r.json()).then(veL);
+})();
+</script>
 {% endblock %}

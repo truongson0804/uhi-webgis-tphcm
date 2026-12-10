@@ -1,0 +1,18 @@
+{% extends "tai_khoan/khung_xac_thuc.html" %}
+{% block title %}Đăng nhập{% endblock %}
+{% block here_dn %}here{% endblock %}
+{% block form %}
+  <h1>Đăng nhập</h1>
+  <p class="lead">Dùng chung cho người dùng và quản trị viên: hệ thống tự đưa bạn tới đúng trang theo quyền của tài khoản. Không đăng nhập vẫn xem được toàn bộ trang.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% for f in form %}
+      <label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}
+    {% endfor %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <p style="text-align:right;margin:8px 0 0;font-size:13px"><a href="{% url 'quen-mat-khau' %}">Quên mật khẩu?</a></p>
+    <button type="submit" class="nut rong">Đăng nhập</button>
+  </form>
+  <p class="duoi">Chưa có tài khoản? <a href="{% url 'dang-ky' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Đăng ký</a></p>
+{% endblock %}
