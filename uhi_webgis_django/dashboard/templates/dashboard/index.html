@@ -11,8 +11,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'dashboard/vendor/leaflet.css' %}"/>
 <style>
-  /* Style: Achromatic ledger (taste-skill, seed 606566683) — khung trung tính, một màu dữ liệu
-     (cam nhiệt) chỉ trên số liệu nhiệt độ. Cột giữa 1152px = 12 cột x 85px + 11 khe x 12px. */
   :root {
     --ground: #f2f4f7;  --surface: #ffffff;  --raised: #eef0f3;  --active: #e6e9ee;
     --border: #e3e6ea;  --rule: #eef0f2;     --control: #cfd4da;
@@ -439,7 +437,7 @@ function renderImgLegend() {
     return;
   }
 
-  el.innerHTML = `<div class="bar" style="background:linear-gradient(/* taste-skill-ignore: thang màu raster */90deg,${c.palette.map(h => '#' + h).join(',')})"></div>
+  el.innerHTML = `<div class="bar" style="background:linear-gradient(90deg,${c.palette.map(h => '#' + h).join(',')})"></div>
     <div class="ticks num">${c.ticks.map(t => `<span>${t}</span>`).join('')}</div>
     <div class="ends"><span>◀ ${c.ends[0]}</span><span>${c.ends[1]} ▶</span></div>`;
 }
